@@ -4,6 +4,7 @@ import SwiftData
 struct ClassiView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Classe.nome) private var classi: [Classe]
+    @Query private var istituti: [Istituto]
     @State private var nuovaClasse = false
     @State private var percorso: [Classe] = []
 
@@ -22,7 +23,7 @@ struct ClassiView: View {
                     List {
                         ForEach(classi) { classe in
                             NavigationLink(value: classe) {
-                                RigaClasse(classe: classe)
+                                RigaClasse(classe: classe, mostraScuola: istituti.count > 1)
                             }
                         }
                         .onDelete { indici in
@@ -55,6 +56,7 @@ struct ClassiView: View {
 
 private struct RigaClasse: View {
     let classe: Classe
+    var mostraScuola = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -71,6 +73,12 @@ private struct RigaClasse: View {
                 Text("\(classe.studenti.count) studenti · \(classe.prove.count) valutazioni")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if mostraScuola, let scuola = classe.istituto?.nome {
+                    Label(scuola, systemImage: "building.2")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
         }
         .padding(.vertical, 4)
@@ -82,12 +90,14 @@ private struct RigaClasse: View {
 struct ModificaClasseView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Istituto.ordine) private var istituti: [Istituto]
 
     let classe: Classe?
 
     @State private var nome = ""
     @State private var materia = ""
     @State private var coloreIndice = 0
+    @State private var istituto: Istituto?
 
     var body: some View {
         NavigationStack {
@@ -96,6 +106,15 @@ struct ModificaClasseView: View {
                     TextField("Nome (es. 1A)", text: $nome)
                         .textInputAutocapitalization(.characters)
                     TextField("Materia", text: $materia)
+
+                    if istituti.count > 1 {
+                        Picker("Scuola", selection: $istituto) {
+                            Text("Nessuna").tag(Istituto?.none)
+                            ForEach(istituti) { scuola in
+                                Text(scuola.nome).tag(Istituto?.some(scuola))
+                            }
+                        }
+                    }
                 }
 
                 Section("Colore") {
@@ -133,6 +152,9 @@ struct ModificaClasseView: View {
                     nome = classe.nome
                     materia = classe.materia
                     coloreIndice = classe.coloreIndice
+                    istituto = classe.istituto
+                } else if istituti.count == 1 {
+                    istituto = istituti.first     // una sola scuola: è quella
                 }
             }
         }
@@ -144,8 +166,11 @@ struct ModificaClasseView: View {
             classe.nome = nomePulito
             classe.materia = materia
             classe.coloreIndice = coloreIndice
+            classe.istituto = istituto
         } else {
-            context.insert(Classe(nome: nomePulito, materia: materia, coloreIndice: coloreIndice))
+            let nuova = Classe(nome: nomePulito, materia: materia, coloreIndice: coloreIndice)
+            context.insert(nuova)
+            nuova.istituto = istituto
         }
         dismiss()
     }

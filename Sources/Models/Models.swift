@@ -1,6 +1,38 @@
 import Foundation
 import SwiftData
 
+// MARK: - Istituto
+
+/// Le scuole in cui si insegna: capita di averne più d'una.
+@Model
+final class Istituto {
+    var nome: String
+    var ordine: Int
+
+    @Relationship(inverse: \Classe.istituto)
+    var classi: [Classe] = []
+
+    init(nome: String, ordine: Int = 0) {
+        self.nome = nome
+        self.ordine = ordine
+    }
+
+    /// Porta nel nuovo elenco la scuola che stava nel campo singolo del profilo.
+    @discardableResult
+    static func migraDalProfilo(_ profilo: Profilo, istitutiEsistenti: [Istituto], context: ModelContext) -> Istituto? {
+        let nome = profilo.istituto.trimmingCharacters(in: .whitespaces)
+        guard !nome.isEmpty else { return nil }
+
+        profilo.istituto = ""
+        if let gia = istitutiEsistenti.first(where: { $0.nome.caseInsensitiveCompare(nome) == .orderedSame }) {
+            return gia
+        }
+        let istituto = Istituto(nome: nome, ordine: (istitutiEsistenti.map(\.ordine).max() ?? -1) + 1)
+        context.insert(istituto)
+        return istituto
+    }
+}
+
 // MARK: - Classe
 
 @Model
@@ -9,6 +41,7 @@ final class Classe {
     var materia: String
     var coloreIndice: Int       // indice in Palette.coloriClasse
     var creataIl: Date
+    var istituto: Istituto?
 
     @Relationship(deleteRule: .cascade, inverse: \Studente.classe)
     var studenti: [Studente] = []
@@ -256,7 +289,7 @@ final class Profilo {
     var codiceFiscale: String
     var cellulare: String
     var email: String
-    var istituto: String
+    var istituto: String        // vecchio campo singolo: viene travasato in Istituto
     var patente: String
     var targa: String
     var numeroEmergenza: String

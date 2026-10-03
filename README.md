@@ -11,7 +11,7 @@ una sezione per ogni pagina dell'agenda di carta, tutto offline, sul telefono.
 | **Classi** | Elenco delle classi. Dentro ogni classe c'è **una sola griglia**, come sul registro di carta: gli alunni in riga (col numero, il nome e la media), le prove in colonna. Il nome porta alla scheda dello studente con cellulare, e-mail, note e lo storico dei voti. |
 | **Orario** | Orario provvisorio e definitivo, 6 giorni × 9 ore. Le celle prendono il colore della classe. |
 | **Riunioni** | Consigli di classe, collegi, dipartimenti e scrutini, raggruppati per mese con il totale delle ore. |
-| **Profilo** | Dati personali, contatti, istituto, più il riepilogo dell'anno. |
+| **Profilo** | Dati personali, contatti, le **scuole** (se ne possono tenere più d'una) e il riepilogo dell'anno. |
 
 Ogni elenco ha il suo tasto **+**: nella griglia, **Studente** aggiunge una riga e
 **Prova** una colonna (c'è anche la colonna **+** in fondo alla griglia); altrove si
@@ -35,6 +35,10 @@ registro elettronico non è possibile: il CSV è la strada che funziona davvero.
 
 ## Dettagli utili
 
+- Chi insegna in due scuole le aggiunge entrambe nel **Profilo**; da quel momento
+  la scheda della classe mostra il campo **Scuola**, l'elenco delle classi dice a
+  quale appartengono e il riepilogo conta le classi per scuola. Con una sola
+  scuola non cambia nulla: viene assegnata da sé e il campo resta nascosto.
 - I voti sono testo libero: `7`, `7+`, `6/7`, `5½`, `NC`. La media li interpreta
   (`+` e `-` valgono ±0,25, `6/7` vale 6,5) e colora il risultato.
 - Ogni voto porta con sé le sue **note**: che cosa sapeva quell'alunno in quella

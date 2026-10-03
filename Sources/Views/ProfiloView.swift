@@ -7,6 +7,11 @@ struct ProfiloView: View {
     @Query private var profili: [Profilo]
     @Query private var classi: [Classe]
     @Query private var impegni: [Impegno]
+    @Query(sort: \Istituto.ordine) private var istituti: [Istituto]
+
+    @State private var nuovaScuola = ""
+    @State private var inAggiuntaScuola = false
+    @FocusState private var campoScuolaAttivo: Bool
 
     var body: some View {
         NavigationStack {
@@ -25,9 +30,45 @@ struct ProfiloView: View {
                         campo("N. emergenza", testo: Binding(get: { profilo.numeroEmergenza }, set: { profilo.numeroEmergenza = $0 }), tastiera: .phonePad)
                     }
 
-                    Section("Scuola") {
-                        campo("Istituto scolastico", testo: Binding(get: { profilo.istituto }, set: { profilo.istituto = $0 }))
+                    Section {
+                        ForEach(istituti) { istituto in
+                            TextField("Nome della scuola", text: Binding(
+                                get: { istituto.nome }, set: { istituto.nome = $0 }))
+                                .font(.callout)
+                        }
+                        .onDelete(perform: eliminaScuole)
+
+                        if inAggiuntaScuola {
+                            HStack(spacing: 10) {
+                                TextField("Nome della scuola", text: $nuovaScuola)
+                                    .focused($campoScuolaAttivo)
+                                    .submitLabel(.done)
+                                    .onSubmit(salvaScuola)
+                                    .accessibilityIdentifier("campoNuovaScuola")
+                                Button("Aggiungi") { salvaScuola() }
+                                    .font(.subheadline)
+                                    .disabled(nuovaScuola.trimmingCharacters(in: .whitespaces).isEmpty)
+                                    .accessibilityIdentifier("confermaScuola")
+                            }
+                        } else {
+                            Button {
+                                inAggiuntaScuola = true
+                                campoScuolaAttivo = true
+                            } label: {
+                                Label(istituti.isEmpty ? "Aggiungi scuola" : "Aggiungi un'altra scuola",
+                                      systemImage: "plus.circle.fill")
+                                    .font(.callout)
+                            }
+                            .accessibilityIdentifier("aggiungiScuola")
+                        }
+
                         campo("Anno scolastico", testo: Binding(get: { profilo.annoScolastico }, set: { profilo.annoScolastico = $0 }))
+                    } header: {
+                        Text(istituti.count > 1 ? "Scuole" : "Scuola")
+                    } footer: {
+                        if istituti.count > 1 {
+                            Text("Con più scuole, ogni classe può dire a quale appartiene: lo si sceglie nella scheda della classe.")
+                        }
                     }
 
                     Section("Altro") {
@@ -44,6 +85,11 @@ struct ProfiloView: View {
                 }
 
                 Section("Anno in corso") {
+                    if istituti.count > 1 {
+                        ForEach(istituti) { istituto in
+                            riga(istituto.nome, valore: "\(istituto.classi.count) classi")
+                        }
+                    }
                     riga("Classi", valore: "\(classi.count)")
                     riga("Studenti", valore: "\(classi.reduce(0) { $0 + $1.studenti.count })")
                     riga("Valutazioni registrate", valore: "\(classi.reduce(0) { $0 + $1.prove.reduce(0) { $0 + $1.voti.count } })")
@@ -58,8 +104,29 @@ struct ProfiloView: View {
     private var profilo: Profilo? { profili.first }
 
     private func creaProfiloSeManca() {
-        guard profili.isEmpty else { return }
-        context.insert(Profilo(annoScolastico: AnnoScolastico.etichetta()))
+        guard let profilo = profili.first else {
+            context.insert(Profilo(annoScolastico: AnnoScolastico.etichetta()))
+            return
+        }
+        // La scuola scritta nella vecchia versione diventa la prima dell'elenco.
+        Istituto.migraDalProfilo(profilo, istitutiEsistenti: istituti, context: context)
+    }
+
+    private func salvaScuola() {
+        let nome = nuovaScuola.trimmingCharacters(in: .whitespaces)
+        guard !nome.isEmpty else { chiudiAggiuntaScuola(); return }
+        context.insert(Istituto(nome: nome, ordine: (istituti.map(\.ordine).max() ?? -1) + 1))
+        chiudiAggiuntaScuola()
+    }
+
+    private func chiudiAggiuntaScuola() {
+        nuovaScuola = ""
+        inAggiuntaScuola = false
+        campoScuolaAttivo = false
+    }
+
+    private func eliminaScuole(_ indici: IndexSet) {
+        for i in indici { context.delete(istituti[i]) }
     }
 
     private func campo(_ etichetta: String,

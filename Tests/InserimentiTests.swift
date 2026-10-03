@@ -10,7 +10,8 @@ final class InserimentiTests: XCTestCase {
         let schema = Schema([
             Classe.self, Studente.self, Prova.self, Voto.self,
             VoceAgenda.self, NotaSettimana.self, SlotOrario.self,
-            Impegno.self, Profilo.self, Colloquio.self, PuntoColloquio.self
+            Impegno.self, Profilo.self, Colloquio.self, PuntoColloquio.self,
+            Istituto.self
         ])
         let configurazione = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         return ModelContext(try ModelContainer(for: schema, configurations: configurazione))
@@ -71,6 +72,34 @@ final class InserimentiTests: XCTestCase {
         XCTAssertEqual(punto.colloquio?.intestazione, "Rossi Maria")
     }
 
+    func testLaScuolaDelVecchioCampoFinisceNellElenco() throws {
+        let context = try contesto()
+        let profilo = Profilo(annoScolastico: "2026/2027")
+        profilo.istituto = "IC Giovanni Pascoli"
+        context.insert(profilo)
+
+        let istituto = Istituto.migraDalProfilo(profilo, istitutiEsistenti: [], context: context)
+
+        XCTAssertEqual(istituto?.nome, "IC Giovanni Pascoli")
+        XCTAssertTrue(profilo.istituto.isEmpty, "Il vecchio campo doveva svuotarsi")
+
+        // Riaprendo la schermata non deve nascere un doppione.
+        let secondaVolta = Istituto.migraDalProfilo(profilo, istitutiEsistenti: [istituto!], context: context)
+        XCTAssertNil(secondaVolta)
+    }
+
+    func testClasseLegataAllaSuaScuola() throws {
+        let context = try contesto()
+        let istituto = Istituto(nome: "Liceo Vico")
+        context.insert(istituto)
+        let classe = Classe(nome: "3A")
+        context.insert(classe)
+        classe.istituto = istituto
+
+        XCTAssertEqual(classe.istituto?.nome, "Liceo Vico")
+        XCTAssertEqual(istituto.classi.count, 1)
+    }
+
     func testLetturaDeiVotiNonNumerici() {
         XCTAssertEqual(Voto.numero(da: "7"), 7)
         XCTAssertEqual(Voto.numero(da: "7+"), 7.25)
@@ -127,7 +156,8 @@ final class ElencoCSVTests: XCTestCase {
     func testCsvDeiVoti() throws {
         let schema = Schema([Classe.self, Studente.self, Prova.self, Voto.self,
                              VoceAgenda.self, NotaSettimana.self, SlotOrario.self,
-                             Impegno.self, Profilo.self, Colloquio.self, PuntoColloquio.self])
+                             Impegno.self, Profilo.self, Colloquio.self, PuntoColloquio.self,
+                             Istituto.self])
         let context = ModelContext(try ModelContainer(
             for: schema,
             configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)))
