@@ -23,7 +23,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cldnpl.agendadocente
-        INFOPLIST_KEY_CFBundleDisplayName: Agenda del Docente
+        INFOPLIST_KEY_CFBundleDisplayName: inSegna
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDevelopmentRegion: it
         SWIFT_EMIT_LOC_STRINGS: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

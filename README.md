@@ -1,4 +1,4 @@
-# Agenda del Docente
+# inSegna
 
 App iOS nativa (SwiftUI + SwiftData) che riproduce l'agenda cartacea del docente:
 una sezione per ogni pagina dell'agenda di carta, tutto offline, sul telefono.
@@ -55,6 +55,11 @@ registro elettronico non è possibile: il CSV è la strada che funziona davvero.
 - I dati restano sul dispositivo (SwiftData, nessun account, nessun server).
 
 ## Sviluppo
+
+Il target e il bundle identifier si chiamano ancora `AgendaDocente` /
+`com.cldnpl.agendadocente`: cambiarli farebbe perdere i dati già inseriti sui
+telefoni dove l'app è installata. Il nome che si legge sotto l'icona (**inSegna**)
+sta in `INFOPLIST_KEY_CFBundleDisplayName`.
 
 Il progetto Xcode è generato da `project.yml` con [XcodeGen](https://github.com/yonaskolb/XcodeGen),
 quindi `AgendaDocente.xcodeproj` non è in repository.
