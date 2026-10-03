@@ -8,6 +8,7 @@ import {
 } from '../lib/model'
 import { dataBreve, giornoMese, perInput } from '../lib/date'
 import { analizzaElenco, csvVoti, scaricaCSV } from '../lib/csv'
+import { ACCETTATI, FORMATI, testoDaFile } from '../lib/lettoreFile'
 import { AggiuntaRapida, Finestra, Riquadro, Scelta, Vuoto } from '../components/Pezzi'
 import { FinestraClasse } from './Classi'
 
@@ -429,12 +430,24 @@ function FinestraImporta({ classe, onChiudi }: { classe: Classe; onChiudi: () =>
   const { aggiorna } = useArchivio()
   const [testo, setTesto] = useState('')
   const [saltaDuplicati, setSaltaDuplicati] = useState(true)
+  const [errore, setErrore] = useState('')
+  const [inLettura, setInLettura] = useState(false)
 
   const voci = analizzaElenco(testo)
   const giaPresenti = new Set(classe.studenti.map((s) => s.nome.toLowerCase()))
   const daImportare = saltaDuplicati ? voci.filter((v) => !giaPresenti.has(v.nome.toLowerCase())) : voci
 
-  const leggiFile = async (file: File) => setTesto(await file.text())
+  const apriFile = async (file: File) => {
+    setErrore('')
+    setInLettura(true)
+    try {
+      setTesto(await testoDaFile(file))
+    } catch (e) {
+      setErrore(e instanceof Error ? e.message : 'Non riesco a leggere questo file.')
+    } finally {
+      setInLettura(false)
+    }
+  }
 
   return (
     <Finestra
@@ -457,8 +470,26 @@ function FinestraImporta({ classe, onChiudi }: { classe: Classe; onChiudi: () =>
       }}
     >
       <Riquadro
-        titolo="Incolla l'elenco"
-        nota="Un alunno per riga. Numerazione e intestazioni vengono tolte da sole; se la riga contiene anche cellulare ed e-mail (separati da punto e virgola, virgola o tabulazione) finiscono nella scheda."
+        titolo="Da un file"
+        nota={`Si possono aprire: ${FORMATI.map((f) => f.estensioni.join(' ')).join(', ')}. Il contenuto finisce nel riquadro qui sotto, dove si può ancora correggere prima di importare.`}
+      >
+        <div className="riga">
+          <input
+            type="file"
+            data-test="file-elenco"
+            accept={ACCETTATI}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) apriFile(f) }}
+          />
+          {inLettura && <span className="tenue piccolo">leggo…</span>}
+        </div>
+        {errore && (
+          <div className="riga" style={{ color: 'var(--rosso)' }}>{errore}</div>
+        )}
+      </Riquadro>
+
+      <Riquadro
+        titolo="Oppure incolla l'elenco"
+        nota="Un alunno per riga. Numerazione, intestazioni, punti e virgola in testa o in coda vengono tolti da sé; se la riga contiene anche cellulare ed e-mail finiscono nella scheda."
       >
         <div className="campo">
           <textarea
@@ -469,14 +500,10 @@ function FinestraImporta({ classe, onChiudi }: { classe: Classe; onChiudi: () =>
             onChange={(e) => setTesto(e.target.value)}
           />
         </div>
-        <div className="riga">
-          <input type="file" accept=".csv,.txt,text/csv,text/plain"
-                 onChange={(e) => { const f = e.target.files?.[0]; if (f) leggiFile(f) }} />
-        </div>
       </Riquadro>
 
       {voci.length > 0 && (
-        <Riquadro titolo={`${voci.length} righe riconosciute`}>
+        <Riquadro titolo={`${voci.length} alunni riconosciuti`}>
           <label className="riga">
             <input type="checkbox" checked={saltaDuplicati} onChange={(e) => setSaltaDuplicati(e.target.checked)} />
             <span>Salta chi è già in elenco</span>
@@ -485,6 +512,7 @@ function FinestraImporta({ classe, onChiudi }: { classe: Classe; onChiudi: () =>
             const duplicato = giaPresenti.has(voce.nome.toLowerCase())
             return (
               <div className="riga" key={i}>
+                <span className="numero lieve">{i + 1}</span>
                 <div>
                   <div className={duplicato && saltaDuplicati ? 'tenue' : ''}>{voce.nome}</div>
                   {(voce.cellulare || voce.email) && (
