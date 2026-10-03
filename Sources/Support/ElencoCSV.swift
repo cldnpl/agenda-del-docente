@@ -86,8 +86,8 @@ enum ElencoCSV {
 
     /// La griglia in CSV: una riga per alunno, una colonna per prova, più la media.
     /// Punto e virgola e virgola decimale, come si aspetta Excel in italiano.
-    static func csvVoti(di classe: Classe) -> String {
-        let prove = classe.proveOrdinate
+    static func csvVoti(di classe: Classe, secondaria: Bool = false) -> String {
+        let prove = classe.prove(secondaria: secondaria)
 
         var righe: [String] = []
         righe.append((["N.", "Alunno"] + prove.map { intestazione(di: $0) } + ["Media"])
@@ -97,7 +97,8 @@ enum ElencoCSV {
         for (indice, studente) in classe.studentiOrdinati.enumerated() {
             var riga = ["\(indice + 1)", studente.nome]
             riga += prove.map { studente.voto(perProva: $0)?.valore ?? "" }
-            riga.append(studente.media.map { String(format: "%.2f", $0).replacingOccurrences(of: ".", with: ",") } ?? "")
+            riga.append(studente.media(secondaria: secondaria)
+                .map { String(format: "%.2f", $0).replacingOccurrences(of: ".", with: ",") } ?? "")
             righe.append(riga.map(protetto).joined(separator: ";"))
         }
 

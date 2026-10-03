@@ -8,7 +8,7 @@ una sezione per ogni pagina dell'agenda di carta, tutto offline, sul telefono.
 | Sezione | Che cosa fa |
 |---|---|
 | **Agenda** | Vista settimanale, una riga per giorno, con spunta e «Note del docente» della settimana. Dall'icona calendario si apre l'anno scolastico intero (luglio → giugno). |
-| **Classi** | Elenco delle classi. Dentro ogni classe c'è **una sola griglia**, come sul registro di carta: gli alunni in riga (col numero, il nome e la media), le prove in colonna. Il nome porta alla scheda dello studente con cellulare, e-mail, note e lo storico dei voti. |
+| **Classi** | Elenco delle classi. Dentro ogni classe c'è **una griglia per materia** — quella principale ed educazione civica — con il selettore in alto: prove, voti e media sono separati. Gli alunni stanno in riga (numero, nome, media della materia aperta), le prove in colonna. Il nome porta alla scheda dello studente con cellulare, e-mail, note e lo storico dei voti. |
 | **Orario** | Orario provvisorio e definitivo, 6 giorni × 9 ore. Le celle prendono il colore della classe. |
 | **Riunioni** | Consigli di classe, collegi, dipartimenti e scrutini, raggruppati per mese con il totale delle ore. |
 | **Profilo** | Dati personali, contatti, le **scuole** (se ne possono tenere più d'una) e il riepilogo dell'anno. |
@@ -35,6 +35,11 @@ registro elettronico non è possibile: il CSV è la strada che funziona davvero.
 
 ## Dettagli utili
 
+- Ogni classe nasce con **due materie**: la tua e «Educazione civica», che in Italia
+  tocca a chiunque insegni. Ognuna ha la sua griglia, le sue prove e la sua media;
+  nella scheda dell'alunno le valutazioni sono divise per materia. Se per una classe
+  la seconda non serve, basta svuotare il campo nella scheda della classe.
+- L'esportazione in CSV riguarda la materia che stai guardando.
 - Chi insegna in due scuole le aggiunge entrambe nel **Profilo**; da quel momento
   la scheda della classe mostra il campo **Scuola**, l'elenco delle classi dice a
   quale appartengono e il riepilogo conta le classi per scuola. Con una sola

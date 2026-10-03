@@ -27,11 +27,13 @@ enum DatiDemo {
                 context.insert(s)
             }
 
-            for k in 0..<4 {
+            for k in 0..<6 {
+                let dellaSeconda = k >= 4     // le ultime due sono di educazione civica
                 let prova = Prova(
-                    titolo: ["Verifica 1", "Orale", "Tema", "Recupero"][k],
+                    titolo: ["Verifica 1", "Orale", "Tema", "Recupero", "Costituzione", "Cittadinanza"][k],
                     data: Calendar.scolastico.date(byAdding: .day, value: -(k * 9), to: .now) ?? .now,
-                    tipo: [TipoProva.scritto, .orale, .scritto, .altro][k].rawValue
+                    tipo: [TipoProva.scritto, .orale, .scritto, .altro, .orale, .scritto][k].rawValue,
+                    secondaria: dellaSeconda
                 )
                 prova.classe = classe
                 context.insert(prova)

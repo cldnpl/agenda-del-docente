@@ -67,8 +67,10 @@ private struct RigaClasse: View {
                 .background(Palette.colore(classe.coloreIndice), in: RoundedRectangle(cornerRadius: 12))
 
             VStack(alignment: .leading, spacing: 2) {
-                if !classe.materia.isEmpty {
-                    Text(classe.materia).font(.body)
+                if !classe.materia.isEmpty || classe.haDueMaterie {
+                    Text([classe.materia, classe.materiaDue].filter { !$0.isEmpty }.joined(separator: " + "))
+                        .font(.body)
+                        .lineLimit(1)
                 }
                 Text("\(classe.studenti.count) studenti · \(classe.prove.count) valutazioni")
                     .font(.caption)
@@ -96,16 +98,19 @@ struct ModificaClasseView: View {
 
     @State private var nome = ""
     @State private var materia = ""
+    @State private var materiaDue = Materia.civicaPredefinita
     @State private var coloreIndice = 0
     @State private var istituto: Istituto?
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Classe") {
+                Section {
                     TextField("Nome (es. 1A)", text: $nome)
                         .textInputAutocapitalization(.characters)
                     TextField("Materia", text: $materia)
+                    TextField("Seconda materia", text: $materiaDue)
+                        .accessibilityIdentifier("campoMateriaDue")
 
                     if istituti.count > 1 {
                         Picker("Scuola", selection: $istituto) {
@@ -115,6 +120,10 @@ struct ModificaClasseView: View {
                             }
                         }
                     }
+                } header: {
+                    Text("Classe")
+                } footer: {
+                    Text("La seconda materia ha una griglia e una media tutte sue. Lasciala vuota se per questa classe non serve.")
                 }
 
                 Section("Colore") {
@@ -151,6 +160,7 @@ struct ModificaClasseView: View {
                 if let classe {
                     nome = classe.nome
                     materia = classe.materia
+                    materiaDue = classe.materiaDue
                     coloreIndice = classe.coloreIndice
                     istituto = classe.istituto
                 } else if istituti.count == 1 {
@@ -165,10 +175,14 @@ struct ModificaClasseView: View {
         if let classe {
             classe.nome = nomePulito
             classe.materia = materia
+            classe.materiaDue = materiaDue.trimmingCharacters(in: .whitespaces)
             classe.coloreIndice = coloreIndice
             classe.istituto = istituto
         } else {
-            let nuova = Classe(nome: nomePulito, materia: materia, coloreIndice: coloreIndice)
+            let nuova = Classe(nome: nomePulito,
+                               materia: materia,
+                               materiaDue: materiaDue.trimmingCharacters(in: .whitespaces),
+                               coloreIndice: coloreIndice)
             context.insert(nuova)
             nuova.istituto = istituto
         }

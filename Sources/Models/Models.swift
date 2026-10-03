@@ -39,6 +39,9 @@ final class Istituto {
 final class Classe {
     var nome: String            // es. "1A"
     var materia: String
+    /// La seconda materia: in Italia quasi sempre educazione civica.
+    /// Vuota quando la classe ne ha una sola.
+    var materiaDue: String = Materia.civicaPredefinita
     var coloreIndice: Int       // indice in Palette.coloriClasse
     var creataIl: Date
     var istituto: Istituto?
@@ -49,11 +52,27 @@ final class Classe {
     @Relationship(deleteRule: .cascade, inverse: \Prova.classe)
     var prove: [Prova] = []
 
-    init(nome: String, materia: String = "", coloreIndice: Int = 0) {
+    init(nome: String, materia: String = "", materiaDue: String = Materia.civicaPredefinita, coloreIndice: Int = 0) {
         self.nome = nome
         self.materia = materia
+        self.materiaDue = materiaDue
         self.coloreIndice = coloreIndice
         self.creataIl = .now
+    }
+
+    var haDueMaterie: Bool {
+        !materiaDue.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Il nome da mostrare per una delle due materie.
+    func nomeMateria(secondaria: Bool) -> String {
+        let nome = (secondaria ? materiaDue : materia).trimmingCharacters(in: .whitespaces)
+        if !nome.isEmpty { return nome }
+        return secondaria ? Materia.civicaPredefinita : "Materia"
+    }
+
+    func prove(secondaria: Bool) -> [Prova] {
+        proveOrdinate.filter { $0.secondaria == secondaria }
     }
 
     var studentiOrdinati: [Studente] {
@@ -63,6 +82,11 @@ final class Classe {
     var proveOrdinate: [Prova] {
         prove.sorted { $0.data < $1.data }
     }
+}
+
+enum Materia {
+    /// Ogni docente italiano porta anche questa.
+    static let civicaPredefinita = "Educazione civica"
 }
 
 // MARK: - Studente
@@ -91,12 +115,19 @@ final class Studente {
         voti.first { $0.prova?.persistentModelID == prova.persistentModelID }
     }
 
-    /// Media dei voti numerici registrati.
-    var media: Double? {
-        let numeri = voti.compactMap { $0.numero }
+    /// Media dei voti numerici. Con `secondaria` si limita a una delle due
+    /// materie, senza considera tutto.
+    func media(secondaria: Bool? = nil) -> Double? {
+        let considerati = voti.filter { voto in
+            guard let secondaria else { return true }
+            return voto.prova?.secondaria == secondaria
+        }
+        let numeri = considerati.compactMap { $0.numero }
         guard !numeri.isEmpty else { return nil }
         return numeri.reduce(0, +) / Double(numeri.count)
     }
+
+    var media: Double? { media(secondaria: nil) }
 }
 
 // MARK: - Prova (una colonna della griglia di valutazione)
@@ -106,15 +137,18 @@ final class Prova {
     var titolo: String
     var data: Date
     var tipo: String            // Scritto, Orale, Pratico...
+    /// Falso = materia principale, vero = seconda materia.
+    var secondaria: Bool = false
     var classe: Classe?
 
     @Relationship(deleteRule: .cascade, inverse: \Voto.prova)
     var voti: [Voto] = []
 
-    init(titolo: String, data: Date = .now, tipo: String = TipoProva.orale.rawValue) {
+    init(titolo: String, data: Date = .now, tipo: String = TipoProva.orale.rawValue, secondaria: Bool = false) {
         self.titolo = titolo
         self.data = data
         self.tipo = tipo
+        self.secondaria = secondaria
     }
 
     var etichettaBreve: String {

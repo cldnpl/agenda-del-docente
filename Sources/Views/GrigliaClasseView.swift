@@ -6,6 +6,8 @@ import SwiftData
 struct GrigliaClasseView: View {
     @Environment(\.modelContext) private var context
     @Bindable var classe: Classe
+    /// Quale delle due materie si sta guardando.
+    var secondaria = false
 
     @State private var nuovaProva = false
     @State private var cellaSelezionata: Cella?
@@ -18,6 +20,8 @@ struct GrigliaClasseView: View {
     private let larghezzaCella: CGFloat = 62
     private let altezzaRiga: CGFloat = 44
     private let altezzaIntestazione: CGFloat = 64
+
+    private var prove: [Prova] { classe.prove(secondaria: secondaria) }
 
     struct Cella: Identifiable {
         let studente: Studente
@@ -39,10 +43,10 @@ struct GrigliaClasseView: View {
         }
         .safeAreaInset(edge: .bottom) { barraInferiore }
         .sheet(isPresented: $nuovaProva) {
-            ModificaProvaView(classe: classe, prova: nil)
+            ModificaProvaView(classe: classe, prova: nil, secondaria: secondaria)
         }
         .sheet(item: $provaDaModificare) { prova in
-            ModificaProvaView(classe: classe, prova: prova)
+            ModificaProvaView(classe: classe, prova: prova, secondaria: prova.secondaria)
         }
         .sheet(item: $cellaSelezionata) { cella in
             InserisciVotoView(studente: cella.studente, prova: cella.prova)
@@ -91,7 +95,7 @@ struct GrigliaClasseView: View {
 
                         Spacer(minLength: 2)
 
-                        if let media = studente.media {
+                        if let media = studente.media(secondaria: secondaria) {
                             Text(String(format: "%.1f", media))
                                 .font(.caption2.monospacedDigit().weight(.semibold))
                                 .foregroundStyle(Palette.coloreVoto(media))
@@ -118,7 +122,7 @@ struct GrigliaClasseView: View {
         ScrollView(.horizontal, showsIndicators: true) {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    ForEach(classe.proveOrdinate) { prova in
+                    ForEach(prove) { prova in
                         intestazioneProva(prova)
                     }
                     colonnaNuovaProva
@@ -126,7 +130,7 @@ struct GrigliaClasseView: View {
 
                 ForEach(Array(classe.studentiOrdinati.enumerated()), id: \.element.persistentModelID) { indice, studente in
                     HStack(spacing: 0) {
-                        ForEach(classe.proveOrdinate) { prova in
+                        ForEach(prove) { prova in
                             cellaVoto(studente: studente, prova: prova, indice: indice)
                         }
                         Color.clear
@@ -315,6 +319,7 @@ struct ModificaProvaView: View {
 
     let classe: Classe
     let prova: Prova?
+    var secondaria = false
 
     @State private var titolo = ""
     @State private var data = Date.now
@@ -343,7 +348,7 @@ struct ModificaProvaView: View {
                     }
                 }
             }
-            .navigationTitle(prova == nil ? "Nuova prova" : "Modifica prova")
+            .navigationTitle(prova == nil ? "Nuova prova di \(classe.nomeMateria(secondaria: secondaria).lowercased())" : "Modifica prova")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
@@ -372,7 +377,7 @@ struct ModificaProvaView: View {
             prova.data = data
             prova.tipo = tipo.rawValue
         } else {
-            let nuova = Prova(titolo: titolo, data: data, tipo: tipo.rawValue)
+            let nuova = Prova(titolo: titolo, data: data, tipo: tipo.rawValue, secondaria: secondaria)
             context.insert(nuova)
             classe.prove.append(nuova)
         }

@@ -26,31 +26,47 @@ struct StudenteDetailView: View {
             }
 
             if !studente.voti.isEmpty {
-                Section("Valutazioni") {
-                    ForEach(studente.voti.sorted { ($0.prova?.data ?? .distantPast) < ($1.prova?.data ?? .distantPast) }) { voto in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(voto.prova?.etichettaBreve ?? "Prova")
-                                if let data = voto.prova?.data {
-                                    Text(Formatters.dataBreve.string(from: data))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                let classe = studente.classe
+                ForEach([false, true], id: \.self) { secondaria in
+                    let voti = studente.voti
+                        .filter { $0.prova?.secondaria == secondaria }
+                        .sorted { ($0.prova?.data ?? .distantPast) < ($1.prova?.data ?? .distantPast) }
+
+                    if !voti.isEmpty {
+                        Section(classe?.nomeMateria(secondaria: secondaria) ?? "Valutazioni") {
+                            ForEach(voti) { voto in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(voto.prova?.etichettaBreve ?? "Prova")
+                                            if let data = voto.prova?.data {
+                                                Text(Formatters.dataBreve.string(from: data))
+                                                    .font(.caption)
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        Text(voto.valore)
+                                            .font(.body.weight(.semibold))
+                                            .foregroundStyle(Palette.coloreVoto(voto.numero))
+                                    }
+                                    if !voto.nota.isEmpty {
+                                        Text(voto.nota)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                             }
-                            Spacer()
-                            Text(voto.valore)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Palette.coloreVoto(voto.numero))
-                        }
-                    }
 
-                    if let media = studente.media {
-                        HStack {
-                            Text("Media").fontWeight(.semibold)
-                            Spacer()
-                            Text(String(format: "%.2f", media))
-                                .font(.body.monospacedDigit().weight(.semibold))
-                                .foregroundStyle(Palette.coloreVoto(media))
+                            if let media = studente.media(secondaria: secondaria) {
+                                HStack {
+                                    Text("Media").fontWeight(.semibold)
+                                    Spacer()
+                                    Text(String(format: "%.2f", media))
+                                        .font(.body.monospacedDigit().weight(.semibold))
+                                        .foregroundStyle(Palette.coloreVoto(media))
+                                }
+                            }
                         }
                     }
                 }

@@ -12,12 +12,28 @@ struct ClasseDetailView: View {
     @State private var importa = false
     @State private var esporta = false
     @State private var confermaEliminazione = false
+    @State private var secondaria = false
 
     var body: some View {
-        GrigliaClasseView(classe: classe)
-            .navigationTitle(classe.nome)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+        VStack(spacing: 0) {
+            if classe.haDueMaterie {
+                Picker("Materia", selection: $secondaria) {
+                    Text(classe.nomeMateria(secondaria: false)).tag(false)
+                    Text(classe.nomeMateria(secondaria: true)).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("selettoreMateria")
+
+                Divider()
+            }
+
+            GrigliaClasseView(classe: classe, secondaria: secondaria)
+        }
+        .navigationTitle(classe.nome)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Modifica classe", systemImage: "pencil") { modificaClasse = true }
@@ -38,20 +54,20 @@ struct ClasseDetailView: View {
                     .accessibilityIdentifier("menuClasse")
                 }
             }
-            .sheet(isPresented: $modificaClasse) {
+        .sheet(isPresented: $modificaClasse) {
                 ModificaClasseView(classe: classe)
             }
-            .sheet(isPresented: $riordina) {
+        .sheet(isPresented: $riordina) {
                 RiordinaStudentiView(classe: classe)
             }
-            .sheet(isPresented: $importa) {
+        .sheet(isPresented: $importa) {
                 ImportaElencoView(classe: classe)
             }
-            .fileExporter(isPresented: $esporta,
-                          document: DocumentoCSV(testo: ElencoCSV.csvVoti(di: classe)),
+        .fileExporter(isPresented: $esporta,
+                          document: DocumentoCSV(testo: ElencoCSV.csvVoti(di: classe, secondaria: secondaria)),
                           contentType: .commaSeparatedText,
-                          defaultFilename: "\(classe.nome) voti") { _ in }
-            .confirmationDialog("Eliminare la classe \(classe.nome)?", isPresented: $confermaEliminazione, titleVisibility: .visible) {
+                          defaultFilename: "\(classe.nome) \(classe.nomeMateria(secondaria: secondaria))") { _ in }
+        .confirmationDialog("Eliminare la classe \(classe.nome)?", isPresented: $confermaEliminazione, titleVisibility: .visible) {
                 Button("Elimina", role: .destructive) {
                     context.delete(classe)
                     dismiss()

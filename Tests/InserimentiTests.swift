@@ -72,6 +72,49 @@ final class InserimentiTests: XCTestCase {
         XCTAssertEqual(punto.colloquio?.intestazione, "Rossi Maria")
     }
 
+    func testOgniMateriaHaLaSuaMedia() throws {
+        let context = try contesto()
+        let classe = Classe(nome: "1A", materia: "Lettere")
+        context.insert(classe)
+        XCTAssertTrue(classe.haDueMaterie, "La seconda materia dovrebbe nascere con educazione civica")
+        XCTAssertEqual(classe.nomeMateria(secondaria: true), "Educazione civica")
+
+        let studente = Studente(nome: "Rossi Maria")
+        context.insert(studente)
+        classe.studenti.append(studente)
+
+        func aggiungi(_ valore: String, secondaria: Bool) {
+            let prova = Prova(titolo: valore, secondaria: secondaria)
+            context.insert(prova)
+            classe.prove.append(prova)
+            let voto = Voto(valore: valore)
+            context.insert(voto)
+            studente.voti.append(voto)
+            prova.voti.append(voto)
+        }
+
+        aggiungi("4", secondaria: false)
+        aggiungi("6", secondaria: false)
+        aggiungi("9", secondaria: true)
+
+        XCTAssertEqual(studente.media(secondaria: false), 5)
+        XCTAssertEqual(studente.media(secondaria: true), 9)
+        XCTAssertEqual(classe.prove(secondaria: false).count, 2)
+        XCTAssertEqual(classe.prove(secondaria: true).count, 1)
+
+        // Il CSV riguarda solo la materia che si sta guardando.
+        let civica = ElencoCSV.csvVoti(di: classe, secondaria: true)
+        XCTAssertTrue(civica.contains("9"), civica)
+        XCTAssertFalse(civica.contains("Media;4"), civica)
+    }
+
+    func testClasseSenzaSecondaMateria() throws {
+        let context = try contesto()
+        let classe = Classe(nome: "2B", materia: "Matematica", materiaDue: "")
+        context.insert(classe)
+        XCTAssertFalse(classe.haDueMaterie)
+    }
+
     func testLaScuolaDelVecchioCampoFinisceNellElenco() throws {
         let context = try contesto()
         let profilo = Profilo(annoScolastico: "2026/2027")
