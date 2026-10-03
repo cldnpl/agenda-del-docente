@@ -91,3 +91,23 @@ describe('rumore dei fogli veri', () => {
     expect(voci[0].cellulare).toBe('333 1234567')
   })
 })
+
+describe('PDF', () => {
+  const comeFilePdf = async () =>
+    new File([await readFile('test/dati/elenco.pdf')], 'elenco.pdf')
+
+  it('legge i nomi di un PDF stampato, in ordine e senza caratteri strani', async () => {
+    const testo = await testoDaFile(await comeFilePdf())
+    const voci = analizzaElenco(testo)
+
+    expect(voci.map((v) => v.nome)).toEqual([
+      'Alterio Andrea', 'Annunziata Fabio', 'Asile Aurora', 'Borriello Aurora',
+      'Di Sieno Manuel', 'Fucile Gaia', 'Iannotti Silvia', 'Insogna Alfonso',
+      'Lanzonica Lara', 'Lisena Andrea', 'Mottalano Anna', 'Pernasilico Giuseppe',
+    ])
+    // niente residui binari
+    expect(voci.every((v) => /^[\p{L}\s''\-]+$/u.test(v.nome))).toBe(true)
+    // il cellulare della prima riga finisce dove deve
+    expect(voci[0].cellulare).toBe('333 1234500')
+  })
+})

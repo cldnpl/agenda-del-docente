@@ -2,6 +2,7 @@
 // CSV, testo, Excel, Word, pagine incollate, PDF scritti al computer.
 
 import { leggiZip } from './zip'
+import { righeDaPdf } from './pdf'
 
 export type Formato = {
   estensioni: string[]
@@ -101,53 +102,12 @@ async function testoDaWord(dati: ArrayBuffer): Promise<string> {
 /* ---------- PDF ---------- */
 
 async function testoDaPdf(dati: ArrayBuffer): Promise<string> {
-  const bytes = new Uint8Array(dati)
-  const grezzo = new TextDecoder('latin1').decode(bytes)
-  const pezzi: string[] = []
-
-  // Gli stream compressi vanno sgonfiati prima di cercarci dentro il testo.
-  const inizi = [...grezzo.matchAll(/stream\r?\n/g)]
-  for (const inizio of inizi) {
-    const da = (inizio.index ?? 0) + inizio[0].length
-    const a = grezzo.indexOf('endstream', da)
-    if (a < 0) continue
-    const porzione = new Uint8Array(bytes.subarray(da, a))
-    try {
-      const flusso = new Blob([porzione.buffer as ArrayBuffer])
-        .stream()
-        .pipeThrough(new DecompressionStream('deflate'))
-      pezzi.push(new TextDecoder('latin1').decode(await new Response(flusso).arrayBuffer()))
-    } catch {
-      pezzi.push(new TextDecoder('latin1').decode(porzione))   // stream non compresso
-    }
-  }
-
-  const righe = pezzi.flatMap(righeDaContenutoPdf)
+  const righe = await righeDaPdf(dati)
   if (!righe.length) {
-    throw new Error('In questo PDF non c’è testo da leggere: se è la scansione di un foglio, l’elenco va incollato a mano.')
+    throw new Error('In questo PDF non c\u2019è testo da leggere: se è la scansione di un foglio, l\u2019elenco va incollato a mano.')
   }
   return righe.join('\n')
 }
-
-/// Dagli operatori di testo del PDF: (…) Tj  e  [(…) … (…)] TJ
-function righeDaContenutoPdf(contenuto: string): string[] {
-  const righe: string[] = []
-
-  for (const blocco of contenuto.split(/\bTd\b|\bTD\b|\bT\*\b|\bTJ\b|\bTj\b/)) {
-    const pezzi = [...blocco.matchAll(/\(((?:\\.|[^\\()])*)\)/g)].map((m) => sciogliEscape(m[1]))
-    const riga = pezzi.join('').trim()
-    if (riga) righe.push(riga)
-  }
-  return righe
-}
-
-const sciogliEscape = (testo: string) =>
-  testo
-    .replace(/\\([()\\])/g, '$1')
-    .replace(/\\n/g, ' ')
-    .replace(/\\r/g, ' ')
-    .replace(/\\t/g, ' ')
-    .replace(/\\(\d{1,3})/g, (_, ottale) => String.fromCharCode(parseInt(ottale, 8)))
 
 /* ---------- Comune ---------- */
 
