@@ -37,6 +37,8 @@ targets:
     platform: iOS
     sources:
       - path: Tests
+      - path: Tests/Dati
+        type: folder
     dependencies:
       - target: AgendaDocente
     settings:

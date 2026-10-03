@@ -24,11 +24,20 @@ aggiungono classi, impegni, colloqui e voci di agenda senza uscire dalla scherma
 
 Dal menu **⋯** della classe:
 
-- **Importa elenco…** — si incollano i nomi (uno per riga) o si apre un file CSV.
-  Numerazione («1.», «2)») e intestazioni vengono tolte da sole, `Rossi, Mario`
-  resta un nome solo, e se la riga ha anche cellulare ed e-mail — separati da
-  punto e virgola, virgola o tabulazione — finiscono nella scheda dello studente.
-  Chi è già in elenco viene segnalato e saltato.
+- **Importa elenco…** — si incollano i nomi (uno per riga) oppure si apre un file:
+  **CSV, TXT, TSV, Excel (.xlsx), Word (.docx) e PDF** con testo selezionabile.
+  Quello che arriva viene ripulito prima di diventare un elenco:
+  - la numerazione sparisce, sia «1.» davanti al nome sia il numero in una
+    colonna a parte (`;1;Rossi Mario;`);
+  - niente punti e virgola, virgolette o trattini ai bordi;
+  - le intestazioni («N.», «Cognome e nome») e i titoli del foglio («Elenco 1A»)
+    non diventano alunni;
+  - cognome e nome in due colonne tornano un nome solo;
+  - un elenco numerato tutto su una riga torna a essere un alunno per nome;
+  - cellulare ed e-mail sulla stessa riga finiscono nella scheda dello studente.
+
+  Chi è già in elenco viene segnalato e saltato. I .xls vecchi e i file Numbers
+  non si leggono: l'app lo dice e chiede di salvarli in .xlsx o .csv.
 - **Esporta voti in CSV…** — la griglia così com'è: una riga per alunno, una
   colonna per prova, più la media. Punto e virgola e virgola decimale, con il BOM
   UTF-8 perché Excel non storpi gli accenti.

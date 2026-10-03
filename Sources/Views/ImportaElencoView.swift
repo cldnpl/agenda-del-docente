@@ -13,6 +13,7 @@ struct ImportaElencoView: View {
     @State private var saltaDuplicati = true
     @State private var apriFile = false
     @State private var errore: String?
+    @State private var inLettura = false
     @FocusState private var campoAttivo: Bool
 
     private var voci: [ElencoCSV.Voce] { ElencoCSV.analizza(testo) }
@@ -46,11 +47,22 @@ struct ImportaElencoView: View {
                 } header: {
                     Text("Incolla l'elenco")
                 } footer: {
-                    Text("Un alunno per riga. Numerazione e intestazioni vengono tolte da sole; se la riga contiene anche cellulare ed e-mail (separati da punto e virgola, virgola o tabulazione) finiscono nella scheda.")
+                    Text("Un alunno per riga. Numerazione, intestazioni e punti e virgola in testa o in coda vengono tolti da sé; se la riga contiene anche cellulare ed e-mail finiscono nella scheda.")
                 }
 
                 Section {
-                    Button("Apri un file CSV…", systemImage: "doc.badge.plus") { apriFile = true }
+                    Button("Apri un file…", systemImage: "doc.badge.plus") { apriFile = true }
+                        .accessibilityIdentifier("apriFile")
+                    if inLettura {
+                        HStack {
+                            ProgressView()
+                            Text("Leggo il file…").foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Da un file")
+                } footer: {
+                    Text("Si possono aprire: \(LettoreFile.formatiDescritti). Il contenuto finisce qui sopra, dove si può ancora correggere prima di importare.")
                 }
 
                 if !voci.isEmpty {
@@ -78,7 +90,7 @@ struct ImportaElencoView: View {
                             }
                         }
                     } header: {
-                        Text("\(voci.count) righe riconosciute")
+                        Text("\(voci.count) alunni riconosciuti")
                     }
                 }
             }
@@ -93,7 +105,7 @@ struct ImportaElencoView: View {
                 }
             }
             .fileImporter(isPresented: $apriFile,
-                          allowedContentTypes: [.commaSeparatedText, .plainText, .text, .utf8PlainText]) { esito in
+                          allowedContentTypes: LettoreFile.tipiAccettati) { esito in
                 leggi(esito)
             }
             .alert("Non riesco a leggere il file", isPresented: .constant(errore != nil)) {
@@ -107,16 +119,24 @@ struct ImportaElencoView: View {
     private func leggi(_ esito: Result<URL, Error>) {
         switch esito {
         case .success(let url):
-            let accessibile = url.startAccessingSecurityScopedResource()
-            defer { if accessibile { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let dati = try Data(contentsOf: url)
-                testo = String(data: dati, encoding: .utf8)
-                    ?? String(data: dati, encoding: .isoLatin1)
-                    ?? ""
-                if testo.isEmpty { errore = "Il file sembra vuoto o in una codifica che non conosco." }
-            } catch {
-                errore = error.localizedDescription
+            inLettura = true
+            // Excel, Word e PDF richiedono un po' di lavoro: meglio fuori dal filo principale.
+            Task.detached {
+                do {
+                    let letto = try LettoreFile.testo(da: url)
+                    await MainActor.run {
+                        testo = letto
+                        inLettura = false
+                        if letto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            errore = "Il file sembra vuoto."
+                        }
+                    }
+                } catch {
+                    await MainActor.run {
+                        errore = error.localizedDescription
+                        inLettura = false
+                    }
+                }
             }
         case .failure(let error):
             errore = error.localizedDescription
