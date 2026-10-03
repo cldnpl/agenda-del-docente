@@ -1,18 +1,23 @@
 import SwiftUI
 import SwiftData
 
-/// La pagina "Valutazioni": studenti in riga, prove in colonna, come sul registro cartaceo.
-struct ValutazioniView: View {
+/// La pagina del registro: gli alunni in riga, le prove in colonna.
+/// Elenco e valutazioni sono la stessa griglia, come sul foglio di carta.
+struct GrigliaClasseView: View {
     @Environment(\.modelContext) private var context
     @Bindable var classe: Classe
 
     @State private var nuovaProva = false
     @State private var cellaSelezionata: Cella?
     @State private var provaDaModificare: Prova?
+    @State private var nuovoNome = ""
+    @State private var inAggiunta = false
+    @FocusState private var campoAttivo: Bool
 
-    private let larghezzaNome: CGFloat = 150
+    private let larghezzaNome: CGFloat = 188
     private let larghezzaCella: CGFloat = 62
     private let altezzaRiga: CGFloat = 44
+    private let altezzaIntestazione: CGFloat = 64
 
     struct Cella: Identifiable {
         let studente: Studente
@@ -24,38 +29,15 @@ struct ValutazioniView: View {
         Group {
             if classe.studenti.isEmpty {
                 VistaVuota(
-                    simbolo: "person.badge.plus",
-                    titolo: "Prima gli studenti",
-                    messaggio: "La griglia si costruisce sull'elenco: aggiungi gli studenti nella scheda «Elenco studenti»."
-                )
-            } else if classe.prove.isEmpty {
-                VistaVuota(
-                    simbolo: "square.grid.3x3",
-                    titolo: "Nessuna valutazione",
-                    messaggio: "Ogni prova è una colonna della griglia. Aggiungi la prima e poi compila i voti toccando le celle.",
-                    testoAzione: "Aggiungi prova",
-                    azione: { nuovaProva = true }
+                    simbolo: "person.text.rectangle",
+                    titolo: "Registro vuoto",
+                    messaggio: "Aggiungi gli studenti dal tasto qui sotto: il campo resta aperto per inserire tutta la classe di seguito. Ogni prova diventa una colonna."
                 )
             } else {
                 griglia
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if !classe.studenti.isEmpty && !classe.prove.isEmpty {
-                Button {
-                    nuovaProva = true
-                } label: {
-                    Label("Aggiungi prova", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .padding(.bottom, 20)
-                .background(.bar)
-            }
-        }
+        .safeAreaInset(edge: .bottom) { barraInferiore }
         .sheet(isPresented: $nuovaProva) {
             ModificaProvaView(classe: classe, prova: nil)
         }
@@ -73,71 +55,108 @@ struct ValutazioniView: View {
     private var griglia: some View {
         ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 0) {
-                // Colonna fissa con i nomi
-                VStack(spacing: 0) {
-                    intestazioneNomi
-                    ForEach(Array(classe.studentiOrdinati.enumerated()), id: \.element.persistentModelID) { indice, studente in
-                        cellaNome(indice: indice, studente: studente)
+                colonnaNomi
+                colonneProve
+            }
+        }
+    }
+
+    /// Colonna fissa: numero, nome (porta alla scheda) e media.
+    private var colonnaNomi: some View {
+        VStack(spacing: 0) {
+            Text("Alunno")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .frame(height: altezzaIntestazione)
+                .background(Color(.secondarySystemBackground))
+                .overlay(alignment: .bottom) { linea() }
+
+            ForEach(Array(classe.studentiOrdinati.enumerated()), id: \.element.persistentModelID) { indice, studente in
+                NavigationLink {
+                    StudenteDetailView(studente: studente)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("\(indice + 1)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                            .frame(width: 18, alignment: .trailing)
+
+                        Text(studente.nome)
+                            .font(.footnote)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+
+                        Spacer(minLength: 2)
+
+                        if let media = studente.media {
+                            Text(String(format: "%.1f", media))
+                                .font(.caption2.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(Palette.coloreVoto(media))
+                        }
                     }
+                    .padding(.horizontal, 8)
+                    .frame(height: altezzaRiga)
+                    .background(sfondoRiga(indice))
+                    .contentShape(Rectangle())
                 }
-                .frame(width: larghezzaNome)
-                .background(Color(.systemBackground))
-                .overlay(alignment: .trailing) {
-                    Rectangle().fill(Color(.separator)).frame(width: 1)
+                .buttonStyle(.plain)
+                .overlay(alignment: .bottom) { linea(sottile: true) }
+            }
+        }
+        .frame(width: larghezzaNome)
+        .background(Color(.systemBackground))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color(.separator)).frame(width: 1)
+        }
+    }
+
+    /// Colonne scorrevoli: una per prova, più quella per aggiungerne una.
+    private var colonneProve: some View {
+        ScrollView(.horizontal, showsIndicators: true) {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    ForEach(classe.proveOrdinate) { prova in
+                        intestazioneProva(prova)
+                    }
+                    colonnaNuovaProva
                 }
 
-                // Colonne delle prove, scorrevoli
-                ScrollView(.horizontal, showsIndicators: true) {
-                    VStack(spacing: 0) {
-                        HStack(spacing: 0) {
-                            ForEach(classe.proveOrdinate) { prova in
-                                intestazioneProva(prova)
-                            }
+                ForEach(Array(classe.studentiOrdinati.enumerated()), id: \.element.persistentModelID) { indice, studente in
+                    HStack(spacing: 0) {
+                        ForEach(classe.proveOrdinate) { prova in
+                            cellaVoto(studente: studente, prova: prova, indice: indice)
                         }
-                        ForEach(Array(classe.studentiOrdinati.enumerated()), id: \.element.persistentModelID) { indice, studente in
-                            HStack(spacing: 0) {
-                                ForEach(classe.proveOrdinate) { prova in
-                                    cellaVoto(studente: studente, prova: prova, indice: indice)
-                                }
-                            }
-                        }
+                        Color.clear
+                            .frame(width: larghezzaCella, height: altezzaRiga)
+                            .background(sfondoRiga(indice))
                     }
                 }
             }
         }
     }
 
-    private var intestazioneNomi: some View {
-        Text("Alunno")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
-            .frame(height: 64)
+    private var colonnaNuovaProva: some View {
+        Button {
+            nuovaProva = true
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                Text("Prova")
+                    .font(.system(size: 10))
+            }
+            .foregroundStyle(Palette.colore(classe.coloreIndice))
+            .frame(width: larghezzaCella, height: altezzaIntestazione)
             .background(Color(.secondarySystemBackground))
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Color(.separator)).frame(height: 1)
-            }
-    }
-
-    private func cellaNome(indice: Int, studente: Studente) -> some View {
-        HStack(spacing: 6) {
-            Text("\(indice + 1)")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
-                .frame(width: 18, alignment: .trailing)
-            Text(studente.nome)
-                .font(.footnote)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 0)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 8)
-        .frame(height: altezzaRiga)
-        .background(indice.isMultiple(of: 2) ? Color.clear : Color(.secondarySystemBackground).opacity(0.5))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(.separator).opacity(0.5)).frame(height: 0.5)
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Aggiungi prova")
+        .accessibilityIdentifier("aggiungiProva")
+        .overlay(alignment: .bottom) { linea() }
     }
 
     private func intestazioneProva(_ prova: Prova) -> some View {
@@ -157,16 +176,13 @@ struct ValutazioniView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 3)
-            .frame(width: larghezzaCella, height: 64)
+            .frame(width: larghezzaCella, height: altezzaIntestazione)
             .background(Color(.secondarySystemBackground))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(.separator)).frame(height: 1)
-        }
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Color(.separator).opacity(0.5)).frame(width: 0.5)
-        }
+        .overlay(alignment: .bottom) { linea() }
+        .overlay(alignment: .trailing) { linea(verticale: true, sottile: true) }
     }
 
     private func cellaVoto(studente: Studente, prova: Prova, indice: Int) -> some View {
@@ -178,16 +194,107 @@ struct ValutazioniView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Palette.coloreVoto(voto?.numero))
                 .frame(width: larghezzaCella, height: altezzaRiga)
-                .background(indice.isMultiple(of: 2) ? Color.clear : Color(.secondarySystemBackground).opacity(0.5))
+                .background(sfondoRiga(indice))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(.separator).opacity(0.5)).frame(height: 0.5)
+        .accessibilityLabel("\(studente.nome), \(prova.etichettaBreve): \(voto?.valore ?? "nessun voto")")
+        .overlay(alignment: .bottom) { linea(sottile: true) }
+        .overlay(alignment: .trailing) { linea(verticale: true, sottile: true) }
+    }
+
+    // MARK: - Aggiunta degli studenti
+
+    private var barraInferiore: some View {
+        VStack(spacing: 8) {
+            if inAggiunta {
+                HStack(spacing: 10) {
+                    Button { chiudiAggiunta() } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityLabel("Chiudi")
+
+                    TextField("Cognome e nome", text: $nuovoNome)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($campoAttivo)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .onSubmit(salvaStudente)
+                        .accessibilityIdentifier("campoNuovoStudente")
+
+                    Button("Aggiungi") { salvaStudente() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(nuovoNome.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityIdentifier("confermaStudente")
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Button(action: apriAggiunta) {
+                        Label("Studente", systemImage: "plus")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("aggiungiStudente")
+
+                    Button { nuovaProva = true } label: {
+                        Label("Prova", systemImage: "plus")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(classe.studenti.isEmpty)
+                }
+            }
         }
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Color(.separator).opacity(0.5)).frame(width: 0.5)
-        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .background(.bar)
+    }
+
+    private func apriAggiunta() {
+        inAggiunta = true
+        campoAttivo = true
+    }
+
+    private func salvaStudente() {
+        let nome = nuovoNome.trimmingCharacters(in: .whitespaces)
+        guard !nome.isEmpty else { chiudiAggiunta(); return }
+        inserisci(nome: nome)
+        nuovoNome = ""
+        campoAttivo = true     // pronto per il prossimo
+    }
+
+    private func chiudiAggiunta() {
+        // Un nome scritto a metà si salva invece di buttarlo via.
+        let rimasto = nuovoNome.trimmingCharacters(in: .whitespaces)
+        if !rimasto.isEmpty { inserisci(nome: rimasto) }
+        inAggiunta = false
+        nuovoNome = ""
+        campoAttivo = false
+    }
+
+    private func inserisci(nome: String) {
+        let studente = Studente(nome: nome, ordine: (classe.studenti.map(\.ordine).max() ?? 0) + 1)
+        // L'oggetto va inserito nel contesto prima di legarlo alla classe.
+        context.insert(studente)
+        classe.studenti.append(studente)
+    }
+
+    // MARK: - Pezzi di disegno
+
+    private func sfondoRiga(_ indice: Int) -> Color {
+        indice.isMultiple(of: 2) ? .clear : Color(.secondarySystemBackground).opacity(0.5)
+    }
+
+    private func linea(verticale: Bool = false, sottile: Bool = false) -> some View {
+        Rectangle()
+            .fill(Color(.separator).opacity(sottile ? 0.5 : 1))
+            .frame(width: verticale ? (sottile ? 0.5 : 1) : nil,
+                   height: verticale ? nil : (sottile ? 0.5 : 1))
     }
 }
 

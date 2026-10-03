@@ -105,7 +105,7 @@ enum ScorciatoiaDebug {
         guard let valore = valore else { return nil }
         switch valore {
         case "agenda": return 0
-        case "classi", "studenti", "valutazioni": return 1
+        case "classi", "studenti", "valutazioni", "registro": return 1
         case "orario": return 2
         case "riunioni", "colloqui": return 3
         case "profilo": return 4
@@ -114,10 +114,8 @@ enum ScorciatoiaDebug {
     }
 
     static var apriPrimaClasse: Bool {
-        ["studenti", "valutazioni"].contains(valore ?? "")
+        ["studenti", "valutazioni", "registro"].contains(valore ?? "")
     }
-
-    static var sezioneValutazioni: Bool { valore == "valutazioni" }
 
     static var sezioneColloqui: Bool { valore == "colloqui" }
 
