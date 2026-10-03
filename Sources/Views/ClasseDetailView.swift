@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct ClasseDetailView: View {
     @Environment(\.modelContext) private var context
@@ -8,6 +9,8 @@ struct ClasseDetailView: View {
 
     @State private var modificaClasse = false
     @State private var riordina = false
+    @State private var importa = false
+    @State private var esporta = false
     @State private var confermaEliminazione = false
 
     var body: some View {
@@ -23,10 +26,16 @@ struct ClasseDetailView: View {
                             Button("Riordina elenco", systemImage: "arrow.up.arrow.down") { riordina = true }
                         }
                         Divider()
+                        Button("Importa elenco…", systemImage: "square.and.arrow.down") { importa = true }
+                        Button("Esporta voti in CSV…", systemImage: "square.and.arrow.up") { esporta = true }
+                            .disabled(classe.studenti.isEmpty)
+                        Divider()
                         Button("Elimina classe", systemImage: "trash", role: .destructive) { confermaEliminazione = true }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .accessibilityLabel("Altro")
+                    .accessibilityIdentifier("menuClasse")
                 }
             }
             .sheet(isPresented: $modificaClasse) {
@@ -35,6 +44,13 @@ struct ClasseDetailView: View {
             .sheet(isPresented: $riordina) {
                 RiordinaStudentiView(classe: classe)
             }
+            .sheet(isPresented: $importa) {
+                ImportaElencoView(classe: classe)
+            }
+            .fileExporter(isPresented: $esporta,
+                          document: DocumentoCSV(testo: ElencoCSV.csvVoti(di: classe)),
+                          contentType: .commaSeparatedText,
+                          defaultFilename: "\(classe.nome) voti") { _ in }
             .confirmationDialog("Eliminare la classe \(classe.nome)?", isPresented: $confermaEliminazione, titleVisibility: .visible) {
                 Button("Elimina", role: .destructive) {
                     context.delete(classe)

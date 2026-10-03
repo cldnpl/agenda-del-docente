@@ -17,6 +17,22 @@ Ogni elenco ha il suo tasto **+**: nella griglia, **Studente** aggiunge una riga
 **Prova** una colonna (c'è anche la colonna **+** in fondo alla griglia); altrove si
 aggiungono classi, impegni, colloqui e voci di agenda senza uscire dalla schermata.
 
+## Elenchi da fuori, voti verso fuori
+
+Dal menu **⋯** della classe:
+
+- **Importa elenco…** — si incollano i nomi (uno per riga) o si apre un file CSV.
+  Numerazione («1.», «2)») e intestazioni vengono tolte da sole, `Rossi, Mario`
+  resta un nome solo, e se la riga ha anche cellulare ed e-mail — separati da
+  punto e virgola, virgola o tabulazione — finiscono nella scheda dello studente.
+  Chi è già in elenco viene segnalato e saltato.
+- **Esporta voti in CSV…** — la griglia così com'è: una riga per alunno, una
+  colonna per prova, più la media. Punto e virgola e virgola decimale, con il BOM
+  UTF-8 perché Excel non storpi gli accenti.
+
+Argo non ha API pubbliche per i docenti, quindi il collegamento diretto al
+registro elettronico non è possibile: il CSV è la strada che funziona davvero.
+
 ## Dettagli utili
 
 - I voti sono testo libero: `7`, `7+`, `6/7`, `5½`, `NC`. La media li interpreta
