@@ -44,7 +44,19 @@ xcodebuild -project "$SCHEMA.xcodeproj" -scheme "$SCHEMA" \
   -destination "id=$UDID" -derivedDataPath "$DERIVED" build
 
 xcrun simctl boot "$UDID" 2>/dev/null || true
-open -a "$(xcode-select -p)/Applications/Simulator.app"
+
+# Apri la finestra del simulatore. Da Xcode 26 l'app si chiama DeviceHub;
+# prima era Simulator.app dentro gli strumenti da sviluppatore.
+apri_simulatore() {
+  for candidata in \
+    "$(xcode-select -p)/Applications/Simulator.app" \
+    "/Applications/Xcode.app/Contents/Applications/DeviceHub.app" \
+    "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app"; do
+    [ -d "$candidata" ] && { open -a "$candidata" && return 0; }
+  done
+  echo "  (finestra del simulatore non trovata: l'app è comunque installata e avviata)"
+}
+apri_simulatore || true
 
 APP="$DERIVED/Build/Products/Debug-iphonesimulator/$SCHEMA.app"
 xcrun simctl install "$UDID" "$APP"
