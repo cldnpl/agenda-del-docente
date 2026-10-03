@@ -57,15 +57,18 @@ final class InserimentiTests: XCTestCase {
 
     func testPuntoDaDireRestaAttaccatoAlColloquio() throws {
         let context = try contesto()
-        let colloquio = Colloquio(nomeFamiglia: "Famiglia Rossi", data: .now)
+        let studente = Studente(nome: "Rossi Maria")
+        context.insert(studente)
+        let colloquio = Colloquio(data: .now)
         context.insert(colloquio)
+        colloquio.studente = studente
 
         let punto = PuntoColloquio(testo: "Chiedere degli assenze di marzo", ordine: 0)
         context.insert(punto)
         colloquio.punti.append(punto)
 
         XCTAssertEqual(colloquio.puntiOrdinati.count, 1)
-        XCTAssertEqual(punto.colloquio?.nomeFamiglia, "Famiglia Rossi")
+        XCTAssertEqual(punto.colloquio?.intestazione, "Rossi Maria")
     }
 
     func testLetturaDeiVotiNonNumerici() {

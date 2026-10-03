@@ -68,20 +68,18 @@ enum DatiDemo {
         }
 
         // Colloqui con le famiglie
-        let primaClasse = (try? context.fetch(FetchDescriptor<Classe>()))?.first
-        for (offset, famiglia, punti) in [
-            (1, "Famiglia Alterio", ["Compiti non consegnati da due settimane", "Proporre il recupero del pomeriggio"]),
-            (3, "Famiglia Verde", ["Complimenti per i progressi in italiano", "Chiedere dell'assenza del 12"]),
-            (-6, "Famiglia Fucile", ["Parlare del comportamento in classe"])
-        ] as [(Int, String, [String])] {
+        let studentiPrimaClasse = (try? context.fetch(FetchDescriptor<Classe>()))?.first?.studentiOrdinati ?? []
+        for (indice, (offset, punti)) in [
+            (1, ["Compiti non consegnati da due settimane", "Proporre il recupero del pomeriggio"]),
+            (3, ["Complimenti per i progressi in italiano", "Chiedere dell'assenza del 12"]),
+            (-6, ["Parlare del comportamento in classe"])
+        ].enumerated() as EnumeratedSequence<[(Int, [String])]> {
             let colloquio = Colloquio(
-                nomeFamiglia: famiglia,
                 data: cal.date(byAdding: .day, value: offset, to: .now) ?? .now,
-                luogo: offset < 0 ? "Aula 3B" : "Ricevimento online",
                 fatto: offset < 0
             )
             context.insert(colloquio)
-            colloquio.studente = primaClasse?.studentiOrdinati.first
+            colloquio.studente = studentiPrimaClasse.indices.contains(indice) ? studentiPrimaClasse[indice] : studentiPrimaClasse.first
             for (i, testo) in punti.enumerated() {
                 let punto = PuntoColloquio(testo: testo, ordine: i)
                 context.insert(punto)

@@ -21,6 +21,9 @@ aggiungono classi, impegni, colloqui e voci di agenda senza uscire dalla scherma
 
 - I voti sono testo libero: `7`, `7+`, `6/7`, `5½`, `NC`. La media li interpreta
   (`+` e `-` valgono ±0,25, `6/7` vale 6,5) e colora il risultato.
+- Ogni voto porta con sé le sue **note**: che cosa sapeva quell'alunno in quella
+  prova, dove ha sbagliato, che cosa riprendere. Le celle con una nota hanno un
+  segno in alto a destra.
 - Svuotare la cella di un voto lo cancella.
 - Gli studenti si riordinano dal menu **⋯**: «Ordina alfabeticamente» o «Riordina elenco» per trascinarli a mano.
 - L'orario definitivo si può copiare da quello provvisorio dal menu **⋯**.

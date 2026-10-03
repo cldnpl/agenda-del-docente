@@ -287,9 +287,7 @@ final class Profilo {
 
 @Model
 final class Colloquio {
-    var nomeFamiglia: String        // "Famiglia Rossi", o il nome del genitore
     var data: Date
-    var luogo: String               // aula, "a distanza", link…
     var fatto: Bool
     var esito: String               // che cosa ci si è detti, scritto dopo l'incontro
     var studente: Studente?
@@ -297,10 +295,8 @@ final class Colloquio {
     @Relationship(deleteRule: .cascade, inverse: \PuntoColloquio.colloquio)
     var punti: [PuntoColloquio] = []
 
-    init(nomeFamiglia: String, data: Date, luogo: String = "", fatto: Bool = false, esito: String = "") {
-        self.nomeFamiglia = nomeFamiglia
+    init(data: Date, fatto: Bool = false, esito: String = "") {
         self.data = data
-        self.luogo = luogo
         self.fatto = fatto
         self.esito = esito
     }
@@ -313,12 +309,15 @@ final class Colloquio {
         punti.filter { !$0.detto }.count
     }
 
-    /// Intestazione della riga: la famiglia, con lo studente se è collegato.
+    /// Intestazione della riga: lo studente di cui si parla.
     var intestazione: String {
-        if let studente, !studente.nome.isEmpty {
-            return nomeFamiglia.isEmpty ? studente.nome : "\(nomeFamiglia) · \(studente.nome)"
-        }
-        return nomeFamiglia.isEmpty ? "Colloquio" : nomeFamiglia
+        guard let studente, !studente.nome.isEmpty else { return "Colloquio" }
+        return studente.nome
+    }
+
+    /// La classe dello studente, quando c'è.
+    var classe: String? {
+        studente?.classe?.nome
     }
 }
 

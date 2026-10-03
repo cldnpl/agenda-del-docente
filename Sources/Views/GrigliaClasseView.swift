@@ -46,7 +46,7 @@ struct GrigliaClasseView: View {
         }
         .sheet(item: $cellaSelezionata) { cella in
             InserisciVotoView(studente: cella.studente, prova: cella.prova)
-                .presentationDetents([.height(320)])
+                .presentationDetents([.medium, .large])
         }
     }
 
@@ -195,6 +195,15 @@ struct GrigliaClasseView: View {
                 .foregroundStyle(Palette.coloreVoto(voto?.numero))
                 .frame(width: larghezzaCella, height: altezzaRiga)
                 .background(sfondoRiga(indice))
+                .overlay(alignment: .topTrailing) {
+                    // Angolino piegato: questo voto ha una nota.
+                    if let voto, !voto.nota.isEmpty {
+                        Image(systemName: "text.quote")
+                            .font(.system(size: 7))
+                            .foregroundStyle(.secondary)
+                            .padding(3)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -382,48 +391,59 @@ struct InserisciVotoView: View {
 
     @State private var valore = ""
     @State private var nota = ""
-    @FocusState private var campoAttivo: Bool
+    @FocusState private var campoVotoAttivo: Bool
 
     private let rapidi = ["4", "5", "5½", "6", "6½", "7", "7½", "8", "8½", "9", "10", "NC"]
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                VStack(spacing: 2) {
-                    Text(studente.nome).font(.headline)
-                    Text("\(prova.etichettaBreve) · \(Formatters.dataBreve.string(from: prova.data))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 8)
+            Form {
+                Section {
+                    TextField("Voto", text: $valore)
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .multilineTextAlignment(.center)
+                        .focused($campoVotoAttivo)
+                        .accessibilityIdentifier("campoVoto")
 
-                TextField("Voto", text: $valore)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .multilineTextAlignment(.center)
-                    .focused($campoAttivo)
-                    .frame(height: 60)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal, 60)
-
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 54))], spacing: 8) {
-                    ForEach(rapidi, id: \.self) { v in
-                        Button(v) { valore = v }
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
-                            .foregroundStyle(Palette.coloreVoto(Voto.numero(da: v)))
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 54))], spacing: 8) {
+                        ForEach(rapidi, id: \.self) { v in
+                            Button(v) { valore = v }
+                                .font(.subheadline.weight(.medium))
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                                .foregroundStyle(Palette.coloreVoto(Voto.numero(da: v)))
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Voto")
+                } footer: {
+                    Text("Si può scrivere anche 7+, 6/7 o NC. Lasciare vuoto cancella il voto.")
                 }
-                .padding(.horizontal)
 
-                TextField("Nota (facoltativa)", text: $nota)
-                    .textFieldStyle(.roundedBorder)
-                    .padding(.horizontal)
-
-                Spacer(minLength: 0)
+                Section {
+                    TextField("Com'è andata questa prova per \(primoNome)…", text: $nota, axis: .vertical)
+                        .lineLimit(4...12)
+                        .accessibilityIdentifier("campoNotaVoto")
+                } header: {
+                    Text("Note")
+                } footer: {
+                    Text("Vale solo per questo voto: che cosa sapeva, dove ha sbagliato, che cosa riprendere.")
+                }
             }
+            .navigationTitle(studente.nome)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 1) {
+                        Text(studente.nome)
+                            .font(.headline)
+                        Text("\(prova.etichettaBreve) · \(Formatters.dataBreve.string(from: prova.data))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Salva") { salva() } }
             }
@@ -432,22 +452,28 @@ struct InserisciVotoView: View {
                     valore = voto.valore
                     nota = voto.nota
                 }
-                campoAttivo = true
+                campoVotoAttivo = true
             }
         }
     }
 
+    private var primoNome: String {
+        studente.nome.split(separator: " ").last.map(String.init) ?? studente.nome
+    }
+
     private func salva() {
         let pulito = valore.trimmingCharacters(in: .whitespaces)
+        let notaPulita = nota.trimmingCharacters(in: .whitespaces)
         let esistente = studente.voto(perProva: prova)
 
-        if pulito.isEmpty {
-            if let esistente { context.delete(esistente) }   // svuotare la cella cancella il voto
+        if pulito.isEmpty && notaPulita.isEmpty {
+            // Cella svuotata del tutto: il voto sparisce.
+            if let esistente { context.delete(esistente) }
         } else if let esistente {
             esistente.valore = pulito
-            esistente.nota = nota
+            esistente.nota = notaPulita
         } else {
-            let voto = Voto(valore: pulito, nota: nota)
+            let voto = Voto(valore: pulito, nota: notaPulita)
             context.insert(voto)
             studente.voti.append(voto)
             prova.voti.append(voto)

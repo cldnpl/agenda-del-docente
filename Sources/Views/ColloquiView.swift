@@ -84,7 +84,7 @@ private struct RigaColloquio: View {
                     .strikethrough(colloquio.fatto, color: .secondary)
                 HStack(spacing: 6) {
                     Text(Formatters.ora.string(from: colloquio.data))
-                    if !colloquio.luogo.isEmpty { Text("· \(colloquio.luogo)") }
+                    if let classe = colloquio.classe { Text("· \(classe)") }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -125,16 +125,9 @@ struct ColloquioDetailView: View {
         Form {
             if let corrente {
                 Section("Incontro") {
-                    TextField("Famiglia o genitore", text: Binding(
-                        get: { corrente.nomeFamiglia }, set: { corrente.nomeFamiglia = $0 }))
-                        .textInputAutocapitalization(.words)
-
                     DatePicker("Data e ora", selection: Binding(
                         get: { corrente.data }, set: { corrente.data = $0 }))
                         .environment(\.locale, Locale(identifier: "it_IT"))
-
-                    TextField("Luogo (aula, a distanza…)", text: Binding(
-                        get: { corrente.luogo }, set: { corrente.luogo = $0 }))
 
                     Picker("Studente", selection: Binding(
                         get: { corrente.studente }, set: { corrente.studente = $0 })) {
@@ -208,7 +201,7 @@ struct ColloquioDetailView: View {
     /// aggiungere mentre lo si compila; «Annulla» lo rimuove.
     private func preparaBozza() {
         guard colloquio == nil, bozza == nil else { return }
-        let nuovo = Colloquio(nomeFamiglia: "", data: .now)
+        let nuovo = Colloquio(data: .now)
         context.insert(nuovo)
         bozza = nuovo
     }

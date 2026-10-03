@@ -16,7 +16,7 @@ final class ColloquiUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Scuola-famiglia"].waitForExistence(timeout: 10),
                       "Il selettore Scuola-famiglia non compare")
 
-        let riga = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Famiglia'")).firstMatch
+        let riga = app.buttons.matching(NSPredicate(format: "label CONTAINS 'punti da dire'")).firstMatch
         XCTAssertTrue(riga.waitForExistence(timeout: 5), "Nessun colloquio in elenco")
         riga.tap()
 
