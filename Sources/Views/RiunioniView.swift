@@ -1,8 +1,43 @@
 import SwiftUI
 import SwiftData
 
-/// La pagina "Riunioni e consigli di classe": un riquadro per mese, da luglio a giugno.
+/// Le pagine delle riunioni: quelle collegiali, mese per mese, e i colloqui con le famiglie.
 struct RiunioniView: View {
+    @State private var sezione: Sezione = .collegiali
+
+    enum Sezione: String, CaseIterable {
+        case collegiali = "Collegiali"
+        case famiglie = "Scuola-famiglia"
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Sezione", selection: $sezione) {
+                    ForEach(Sezione.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+
+                Divider()
+
+                switch sezione {
+                case .collegiali: RiunioniCollegialiView()
+                case .famiglie: ColloquiView()
+                }
+            }
+            .navigationTitle(sezione == .collegiali ? "Riunioni \(AnnoScolastico.etichetta())" : "Colloqui")
+            .navigationBarTitleDisplayMode(.inline)
+            #if DEBUG
+            .onAppear { if ScorciatoiaDebug.sezioneColloqui { sezione = .famiglie } }
+            #endif
+        }
+    }
+}
+
+/// Consigli di classe, collegi, dipartimenti e scrutini, un riquadro per mese.
+struct RiunioniCollegialiView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Impegno.data) private var impegni: [Impegno]
 
@@ -12,35 +47,31 @@ struct RiunioniView: View {
     private let cal = Calendar.scolastico
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { scroll in
-                List {
-                    ForEach(AnnoScolastico.mesi(), id: \.self) { mese in
-                        sezioneMese(mese).id(mese)
-                    }
-                }
-                .listStyle(.insetGrouped)
-                .onAppear {
-                    guard let meseCorrente = AnnoScolastico.mesi().first(where: {
-                        cal.isDate($0, equalTo: .now, toGranularity: .month)
-                    }) else { return }
-                    scroll.scrollTo(meseCorrente, anchor: .top)
+        ScrollViewReader { scroll in
+            List {
+                ForEach(AnnoScolastico.mesi(), id: \.self) { mese in
+                    sezioneMese(mese).id(mese)
                 }
             }
-            .navigationTitle("Riunioni \(AnnoScolastico.etichetta())")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { nuovoImpegno = .now } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Aggiungi impegno")
-                }
+            .listStyle(.insetGrouped)
+            .onAppear {
+                guard let meseCorrente = AnnoScolastico.mesi().first(where: {
+                    cal.isDate($0, equalTo: .now, toGranularity: .month)
+                }) else { return }
+                scroll.scrollTo(meseCorrente, anchor: .top)
             }
-            .sheet(item: $nuovoImpegno) { data in
-                ModificaImpegnoView(impegno: nil, dataIniziale: data)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { nuovoImpegno = .now } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Aggiungi impegno")
             }
-            .sheet(item: $impegnoDaModificare) { impegno in
-                ModificaImpegnoView(impegno: impegno, dataIniziale: impegno.data)
-            }
+        }
+        .sheet(item: $nuovoImpegno) { data in
+            ModificaImpegnoView(impegno: nil, dataIniziale: data)
+        }
+        .sheet(item: $impegnoDaModificare) { impegno in
+            ModificaImpegnoView(impegno: impegno, dataIniziale: impegno.data)
         }
     }
 

@@ -132,9 +132,18 @@ struct VistaVuota: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             if let testoAzione, let azione {
-                Button(testoAzione, systemImage: "plus", action: azione)
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 4)
+                Button(action: azione) {
+                    // Label esplicita: con `Button(_:systemImage:)` l'icona
+                    // spariva dentro il bordo prominente.
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                        Text(testoAzione)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 4)
             }
         }
         .frame(maxWidth: 320)

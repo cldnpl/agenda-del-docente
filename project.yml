@@ -31,3 +31,39 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         GENERATE_INFOPLIST_FILE: YES
+  AgendaDocenteTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: AgendaDocente
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cldnpl.agendadocente.tests
+        GENERATE_INFOPLIST_FILE: YES
+  AgendaDocenteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: AgendaDocente
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cldnpl.agendadocente.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  AgendaDocente:
+    build:
+      targets:
+        AgendaDocente: all
+        AgendaDocenteTests: [test]
+        AgendaDocenteUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgendaDocenteTests
+        - AgendaDocenteUITests

@@ -17,9 +17,7 @@ struct ElencoStudentiView: View {
                     VistaVuota(
                         simbolo: "person.text.rectangle",
                         titolo: "Elenco vuoto",
-                        messaggio: "Aggiungi gli studenti uno dopo l'altro: il campo resta aperto per inserire tutta la classe di seguito.",
-                        testoAzione: "Aggiungi studente",
-                        azione: apriAggiunta
+                        messaggio: "Usa il tasto qui sotto: il campo resta aperto per inserire tutta la classe di seguito."
                     )
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
@@ -76,14 +74,25 @@ struct ElencoStudentiView: View {
         VStack(spacing: 8) {
             if inAggiunta {
                 HStack(spacing: 10) {
+                    Button { chiudi() } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityLabel("Chiudi")
+
                     TextField("Cognome e nome", text: $nuovoNome)
                         .textFieldStyle(.roundedBorder)
                         .focused($campoAttivo)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.next)
                         .onSubmit(salva)
-                    Button("Fine") { chiudi() }
-                        .font(.subheadline)
+                        .accessibilityIdentifier("campoNuovoStudente")
+
+                    Button("Aggiungi") { salva() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(nuovoNome.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityIdentifier("confermaStudente")
                 }
             } else {
                 Button(action: apriAggiunta) {
@@ -92,10 +101,12 @@ struct ElencoStudentiView: View {
                         .padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("aggiungiStudente")
             }
         }
         .padding(.horizontal)
-        .padding(.bottom, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
         .background(.bar)
     }
 
@@ -107,14 +118,22 @@ struct ElencoStudentiView: View {
     private func salva() {
         let nome = nuovoNome.trimmingCharacters(in: .whitespaces)
         guard !nome.isEmpty else { chiudi(); return }
-        let studente = Studente(nome: nome, ordine: (classe.studenti.map(\.ordine).max() ?? 0) + 1)
-        studente.classe = classe
-        context.insert(studente)
+        inserisci(nome: nome)
         nuovoNome = ""
         campoAttivo = true     // pronto per il prossimo
     }
 
+    private func inserisci(nome: String) {
+        let studente = Studente(nome: nome, ordine: (classe.studenti.map(\.ordine).max() ?? 0) + 1)
+        // L'oggetto va inserito nel contesto prima di legarlo alla classe.
+        context.insert(studente)
+        classe.studenti.append(studente)
+    }
+
     private func chiudi() {
+        // Se è rimasto un nome scritto a metà lo si salva invece di buttarlo via.
+        let rimasto = nuovoNome.trimmingCharacters(in: .whitespaces)
+        if !rimasto.isEmpty { inserisci(nome: rimasto) }
         inAggiunta = false
         nuovoNome = ""
         campoAttivo = false

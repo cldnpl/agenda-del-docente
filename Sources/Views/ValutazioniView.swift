@@ -51,7 +51,8 @@ struct ValutazioniView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .padding(.horizontal)
-                .padding(.bottom, 8)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
                 .background(.bar)
             }
         }
@@ -256,8 +257,8 @@ struct ModificaProvaView: View {
             prova.tipo = tipo.rawValue
         } else {
             let nuova = Prova(titolo: titolo, data: data, tipo: tipo.rawValue)
-            nuova.classe = classe
             context.insert(nuova)
+            classe.prove.append(nuova)
         }
         dismiss()
     }
@@ -340,9 +341,9 @@ struct InserisciVotoView: View {
             esistente.nota = nota
         } else {
             let voto = Voto(valore: pulito, nota: nota)
-            voto.studente = studente
-            voto.prova = prova
             context.insert(voto)
+            studente.voti.append(voto)
+            prova.voti.append(voto)
         }
         dismiss()
     }

@@ -282,3 +282,57 @@ final class Profilo {
         [nome, cognome].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
+
+// MARK: - Colloqui con le famiglie
+
+@Model
+final class Colloquio {
+    var nomeFamiglia: String        // "Famiglia Rossi", o il nome del genitore
+    var data: Date
+    var luogo: String               // aula, "a distanza", link…
+    var fatto: Bool
+    var esito: String               // che cosa ci si è detti, scritto dopo l'incontro
+    var studente: Studente?
+
+    @Relationship(deleteRule: .cascade, inverse: \PuntoColloquio.colloquio)
+    var punti: [PuntoColloquio] = []
+
+    init(nomeFamiglia: String, data: Date, luogo: String = "", fatto: Bool = false, esito: String = "") {
+        self.nomeFamiglia = nomeFamiglia
+        self.data = data
+        self.luogo = luogo
+        self.fatto = fatto
+        self.esito = esito
+    }
+
+    var puntiOrdinati: [PuntoColloquio] {
+        punti.sorted { $0.ordine < $1.ordine }
+    }
+
+    var puntiDaDire: Int {
+        punti.filter { !$0.detto }.count
+    }
+
+    /// Intestazione della riga: la famiglia, con lo studente se è collegato.
+    var intestazione: String {
+        if let studente, !studente.nome.isEmpty {
+            return nomeFamiglia.isEmpty ? studente.nome : "\(nomeFamiglia) · \(studente.nome)"
+        }
+        return nomeFamiglia.isEmpty ? "Colloquio" : nomeFamiglia
+    }
+}
+
+/// Un punto da ricordare durante il colloquio: si spunta mentre lo si dice.
+@Model
+final class PuntoColloquio {
+    var testo: String
+    var detto: Bool
+    var ordine: Int
+    var colloquio: Colloquio?
+
+    init(testo: String, detto: Bool = false, ordine: Int = 0) {
+        self.testo = testo
+        self.detto = detto
+        self.ordine = ordine
+    }
+}

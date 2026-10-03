@@ -14,7 +14,7 @@ struct AgendaDocenteApp: App {
         let modelli: [any PersistentModel.Type] = [
             Classe.self, Studente.self, Prova.self, Voto.self,
             VoceAgenda.self, NotaSettimana.self, SlotOrario.self,
-            Impegno.self, Profilo.self
+            Impegno.self, Profilo.self, Colloquio.self, PuntoColloquio.self
         ]
         let schema = Schema(modelli)
 

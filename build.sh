@@ -15,10 +15,12 @@ DERIVED="${TMPDIR:-/tmp}/AgendaDocente-DerivedData"
 
 DEMO=0
 SU_DISPOSITIVO=0
+SOLO_TEST=0
 for argomento in "$@"; do
   case "$argomento" in
     --demo) DEMO=1 ;;
     --device) SU_DISPOSITIVO=1 ;;
+    --test) SOLO_TEST=1 ;;
     *) echo "Argomento sconosciuto: $argomento"; exit 1 ;;
   esac
 done
@@ -38,6 +40,13 @@ fi
 # Simulatore: il primo iPhone disponibile
 UDID=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*\(([-0-9A-F]{36})\)' | grep -oE '[-0-9A-F]{36}')
 [ -n "$UDID" ] || { echo "Nessun simulatore iPhone disponibile"; exit 1; }
+
+if [ "$SOLO_TEST" = "1" ]; then
+  echo "▸ Eseguo i test sul simulatore $UDID"
+  xcodebuild test -project "$SCHEMA.xcodeproj" -scheme "$SCHEMA" \
+    -destination "id=$UDID" -derivedDataPath "$DERIVED"
+  exit 0
+fi
 
 echo "▸ Compilo per il simulatore $UDID"
 xcodebuild -project "$SCHEMA.xcodeproj" -scheme "$SCHEMA" \

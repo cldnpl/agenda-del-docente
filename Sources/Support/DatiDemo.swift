@@ -67,6 +67,28 @@ enum DatiDemo {
             context.insert(Impegno(titolo: titolo, data: data, durata: durata, tipo: tipo.rawValue))
         }
 
+        // Colloqui con le famiglie
+        let primaClasse = (try? context.fetch(FetchDescriptor<Classe>()))?.first
+        for (offset, famiglia, punti) in [
+            (1, "Famiglia Alterio", ["Compiti non consegnati da due settimane", "Proporre il recupero del pomeriggio"]),
+            (3, "Famiglia Verde", ["Complimenti per i progressi in italiano", "Chiedere dell'assenza del 12"]),
+            (-6, "Famiglia Fucile", ["Parlare del comportamento in classe"])
+        ] as [(Int, String, [String])] {
+            let colloquio = Colloquio(
+                nomeFamiglia: famiglia,
+                data: cal.date(byAdding: .day, value: offset, to: .now) ?? .now,
+                luogo: offset < 0 ? "Aula 3B" : "Ricevimento online",
+                fatto: offset < 0
+            )
+            context.insert(colloquio)
+            colloquio.studente = primaClasse?.studentiOrdinati.first
+            for (i, testo) in punti.enumerated() {
+                let punto = PuntoColloquio(testo: testo, ordine: i)
+                context.insert(punto)
+                colloquio.punti.append(punto)
+            }
+        }
+
         // Agenda
         for (offset, testo) in [(0, "Correggere i compiti della 2A"), (1, "Ricevimento genitori"), (2, "Portare le fotocopie")] {
             let giorno = cal.date(byAdding: .day, value: offset, to: .now) ?? .now
@@ -85,7 +107,7 @@ enum ScorciatoiaDebug {
         case "agenda": return 0
         case "classi", "studenti", "valutazioni": return 1
         case "orario": return 2
-        case "riunioni": return 3
+        case "riunioni", "colloqui": return 3
         case "profilo": return 4
         default: return nil
         }
@@ -96,6 +118,8 @@ enum ScorciatoiaDebug {
     }
 
     static var sezioneValutazioni: Bool { valore == "valutazioni" }
+
+    static var sezioneColloqui: Bool { valore == "colloqui" }
 
     private static var valore: String? {
         let argomenti = ProcessInfo.processInfo.arguments

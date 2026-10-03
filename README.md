@@ -35,6 +35,10 @@ brew install xcodegen   # una volta sola
 ./build.sh              # genera, compila e lancia sul simulatore
 ./build.sh --demo       # lancia con dati finti per vedere le schermate piene
 ./build.sh --device     # compila e installa su iPhone collegato
+./build.sh --test       # esegue i test (unità + interfaccia)
 ```
+
+I test dell'interfaccia ripetono i gesti veri: scrivere il nome di uno studente
+e verificare che compaia in elenco, aggiungere un punto a un colloquio.
 
 Requisiti: Xcode 16+, iOS 17 o successivo.
