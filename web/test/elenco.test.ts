@@ -111,3 +111,19 @@ describe('PDF', () => {
     expect(voci[0].cellulare).toBe('333 1234500')
   })
 })
+
+describe('righe senza colonne (come le stampa un PDF)', () => {
+  it('numero, nome e telefono tutti insieme', () => {
+    const voci = analizzaElenco('1 Alterio Andrea 333 1234500')
+    expect(voci[0]).toEqual({ nome: 'Alterio Andrea', cellulare: '333 1234500', email: '' })
+  })
+
+  it('numero, nome ed e-mail tutti insieme', () => {
+    const voci = analizzaElenco('3 Asile Aurora aurora@example.it')
+    expect(voci[0]).toEqual({ nome: 'Asile Aurora', cellulare: '', email: 'aurora@example.it' })
+  })
+
+  it('l’intestazione senza separatori non diventa un alunno', () => {
+    expect(analizzaElenco('N. Cognome e nome Cellulare')).toHaveLength(0)
+  })
+})

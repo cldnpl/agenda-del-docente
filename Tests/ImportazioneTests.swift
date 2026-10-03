@@ -82,11 +82,42 @@ final class ImportazioneTests: XCTestCase {
         XCTAssertEqual(nomi(testo), ["Alterio Andrea", "Annunziata Fabio", "Asile Aurora"])
     }
 
+    func testLeggeUnPdfStampato() throws {
+        let testo = try LettoreFile.testo(da: try url("elenco.pdf"))
+        let voci = ElencoCSV.analizza(testo)
+
+        XCTAssertEqual(voci.map(\.nome), [
+            "Alterio Andrea", "Annunziata Fabio", "Asile Aurora", "Borriello Aurora",
+            "Di Sieno Manuel", "Fucile Gaia", "Iannotti Silvia", "Insogna Alfonso",
+            "Lanzonica Lara", "Lisena Andrea", "Mottalano Anna", "Pernasilico Giuseppe",
+        ])
+        XCTAssertEqual(voci.first?.cellulare, "333 1234500")
+    }
+
     func testFormatiVecchiLoDiconoChiaramente() throws {
         let temporaneo = FileManager.default.temporaryDirectory.appendingPathComponent("prova.xls")
         try Data("x".utf8).write(to: temporaneo)
         XCTAssertThrowsError(try LettoreFile.testo(da: temporaneo)) { errore in
             XCTAssertTrue(errore.localizedDescription.contains(".xlsx"), errore.localizedDescription)
         }
+    }
+}
+
+extension ImportazioneTests {
+    /// Le righe di un PDF arrivano senza colonne: numero, nome e telefono insieme.
+    func testRigaSenzaColonneDaPdf() {
+        let voce = ElencoCSV.voce(da: "1 Alterio Andrea 333 1234500")
+        XCTAssertEqual(voce?.nome, "Alterio Andrea")
+        XCTAssertEqual(voce?.cellulare, "333 1234500")
+    }
+
+    func testRigaSenzaColonneConEmail() {
+        let voce = ElencoCSV.voce(da: "3 Asile Aurora aurora@example.it")
+        XCTAssertEqual(voce?.nome, "Asile Aurora")
+        XCTAssertEqual(voce?.email, "aurora@example.it")
+    }
+
+    func testIntestazioneSenzaColonneScartata() {
+        XCTAssertNil(ElencoCSV.voce(da: "N. Cognome e nome Cellulare"))
     }
 }

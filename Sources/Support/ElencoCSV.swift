@@ -53,6 +53,7 @@ enum ElencoCSV {
 
     static func voce(da riga: String) -> Voce? {
         guard !riga.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        guard !sembraIntestazione(riga) else { return nil }
 
         let campi = separaCampi(riga).map { $0.trimmingCharacters(in: .whitespaces) }
 
@@ -60,20 +61,8 @@ enum ElencoCSV {
         guard let indiceNome = campi.firstIndex(where: { !soloNumeroDiElenco($0) && contieneLettere($0) })
         else { return nil }
 
-        var nome = ripulisciNome(campi[indiceNome])
-        guard nomeDaPersona(nome) else { return nil }
+        var voce = Voce(nome: ripulisciNome(campi[indiceNome]))
 
-        // Cognome e nome in due colonne separate: «Rossi;Mario;333…».
-        if campi.indices.contains(indiceNome + 1) {
-            let seguente = campi[indiceNome + 1]
-            if soloParole(seguente), !parolaDiIntestazione(seguente) {
-                nome = (nome + " " + ripulisciNome(seguente))
-                    .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-                    .trimmingCharacters(in: .whitespaces)
-            }
-        }
-
-        var voce = Voce(nome: nome)
         for campo in campi.dropFirst(indiceNome + 1) {
             if campo.contains("@") {
                 voce.email = ripulisciBordi(campo)
@@ -81,7 +70,40 @@ enum ElencoCSV {
                 voce.cellulare = ripulisciBordi(campo)
             }
         }
-        return voce
+
+        if campi.count == 1 {
+            // Riga senza colonne, come la stampa un PDF: «1 Alterio Andrea 333 1234500».
+            if let email = sfila(espressione: "[^\\s;,]+@[^\\s;,]+", da: &voce.nome) {
+                voce.email = email
+            }
+            if let telefono = sfila(espressione: "[+(]?[0-9][0-9 ./()\\-]{5,}$", da: &voce.nome) {
+                voce.cellulare = telefono.trimmingCharacters(in: .whitespaces)
+            }
+            voce.nome = ripulisciNome(voce.nome)
+        } else if campi.indices.contains(indiceNome + 1) {
+            // Cognome e nome in due colonne separate: «Rossi;Mario;333…».
+            let seguente = campi[indiceNome + 1]
+            if soloParole(seguente), !parolaDiIntestazione(seguente) {
+                voce.nome = (voce.nome + " " + ripulisciNome(seguente))
+                    .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespaces)
+            }
+        }
+
+        return nomeDaPersona(voce.nome) ? voce : nil
+    }
+
+    /// Una riga con due o più parole da intestazione di colonna — «N. Cognome e
+    /// nome Cellulare» — è il capo della tabella, non un alunno.
+    private static func sembraIntestazione(_ riga: String) -> Bool {
+        let parole = riga
+            .lowercased()
+            .components(separatedBy: CharacterSet(charactersIn: " ;,\t"))
+            .map { ripulisciBordi($0) }
+            .filter { !$0.isEmpty }
+
+        let quante = parole.filter { intestazioni.contains($0) }.count
+        return quante >= 2
     }
 
     // MARK: - Pezzi
@@ -143,6 +165,15 @@ enum ElencoCSV {
             .replacingOccurrences(of: ",", with: " ")
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Toglie dal testo il primo pezzo che corrisponde all'espressione e lo restituisce.
+    private static func sfila(espressione: String, da testo: inout String) -> String? {
+        guard let intervallo = testo.range(of: espressione, options: .regularExpression) else { return nil }
+        let trovato = String(testo[intervallo])
+        testo.removeSubrange(intervallo)
+        testo = testo.trimmingCharacters(in: .whitespaces)
+        return trovato
     }
 
     /// Via punti e virgola, virgole, trattini, punti e virgolette all'inizio e alla fine.

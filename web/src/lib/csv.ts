@@ -46,6 +46,7 @@ export function righeDi(testo: string): string[] {
 
 function voceDaRiga(riga: string): VoceElenco | null {
   if (!riga.trim()) return null
+  if (sembraIntestazione(riga)) return null
 
   const campi = separaCampi(riga).map((c) => c.trim())
 
@@ -53,23 +54,51 @@ function voceDaRiga(riga: string): VoceElenco | null {
   const indiceNome = campi.findIndex((c) => !soloNumeroDiElenco(c) && contieneLettere(c))
   if (indiceNome < 0) return null
 
-  let nome = ripulisciNome(campi[indiceNome])
-  if (!nomeDaPersona(nome)) return null
+  const voce: VoceElenco = { nome: ripulisciNome(campi[indiceNome]), cellulare: '', email: '' }
 
-  // Cognome e nome in due colonne separate: «Rossi;Mario;333…».
-  const seguente = campi[indiceNome + 1]
-  if (seguente && soloParole(seguente) && !parolaDiIntestazione(seguente)) {
-    nome = `${nome} ${ripulisciNome(seguente)}`.replace(/\s+/g, ' ').trim()
-  }
-
-  const voce: VoceElenco = { nome, cellulare: '', email: '' }
   for (const campo of campi.slice(indiceNome + 1)) {
     if (campo.includes('@')) voce.email = ripulisciBordi(campo)
     else if ((campo.match(/\d/g) ?? []).length >= 6) voce.cellulare = ripulisciBordi(campo)
   }
-  return voce
+
+  if (campi.length === 1) {
+    // Riga senza colonne, come la stampa un PDF: «1 Alterio Andrea 333 1234500».
+    const email = sfila(/[^\s;,]+@[^\s;,]+/, voce)
+    if (email) voce.email = email
+    const telefono = sfila(/[+(]?\d[\d ./()\-]{5,}$/, voce)
+    if (telefono) voce.cellulare = telefono.trim()
+    voce.nome = ripulisciNome(voce.nome)
+  } else {
+    // Cognome e nome in due colonne separate: «Rossi;Mario;333…».
+    const seguente = campi[indiceNome + 1]
+    if (seguente && soloParole(seguente) && !parolaDiIntestazione(seguente)) {
+      voce.nome = `${voce.nome} ${ripulisciNome(seguente)}`.replace(/\s+/g, ' ').trim()
+    }
+  }
+
+  return nomeDaPersona(voce.nome) ? voce : null
 }
 
+/// Toglie dal nome il primo pezzo che corrisponde e lo restituisce.
+function sfila(espressione: RegExp, voce: VoceElenco): string | null {
+  const trovato = voce.nome.match(espressione)
+  if (!trovato) return null
+  voce.nome = voce.nome.replace(espressione, '').trim()
+  return trovato[0]
+}
+
+/// Una riga con due o più parole da intestazione di colonna — «N. Cognome e
+/// nome Cellulare» — è il capo della tabella, non un alunno.
+function sembraIntestazione(riga: string): boolean {
+  const parole = riga
+    .toLowerCase()
+    .split(/[\s;,\t]+/)
+    .map(ripulisciBordi)
+    .filter(Boolean)
+  return parole.filter((p) => INTESTAZIONI.includes(p)).length >= 2
+}
+
+/// «1», «1.», «12)», «3 -»: numerazione, non un nome.
 /// Un nome di persona ha lettere, non ha cifre e non è l'intestazione di una
 /// colonna né il titolo del foglio.
 function nomeDaPersona(nome: string): boolean {

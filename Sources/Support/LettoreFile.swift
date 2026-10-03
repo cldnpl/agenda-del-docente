@@ -60,6 +60,10 @@ enum LettoreFile {
 
     private static func testoDaPdf(_ url: URL) throws -> String {
         guard let documento = PDFDocument(url: url) else { throw Errore.illeggibile }
+
+        // PDFKit restituisce già il testo riga per riga: non serve rimetterlo
+        // insieme dalle coordinate, serve che il parser sappia leggere righe
+        // come «1 Alterio Andrea 333 1234500».
         let testo = (0..<documento.pageCount)
             .compactMap { documento.page(at: $0)?.string }
             .joined(separator: "\n")
