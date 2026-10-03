@@ -3,6 +3,9 @@
 App iOS nativa (SwiftUI + SwiftData) che riproduce l'agenda cartacea del docente:
 una sezione per ogni pagina dell'agenda di carta, tutto offline, sul telefono.
 
+C'è anche la **versione web**, con le stesse funzioni ma pensata per il computer:
+<https://insegna-docente.vercel.app> — il codice sta in [`web/`](web/).
+
 ## Sezioni
 
 | Sezione | Che cosa fa |
@@ -76,6 +79,21 @@ I test dell'interfaccia ripetono i gesti veri: scrivere il nome di uno studente
 e verificare che compaia in elenco, aggiungere un punto a un colloquio.
 
 Requisiti: Xcode 16+, iOS 17 o successivo.
+
+### La versione web
+
+```sh
+cd web
+npm install
+npm run dev     # http://localhost:5173
+```
+
+Si pubblica da sé su Vercel a ogni `vercel deploy --prod` dalla cartella `web/`
+(progetto «insegna»). Con `?demo=1` nell'indirizzo si riempie di dati finti.
+
+I due archivi sono separati: l'app sul telefono tiene i dati in SwiftData, il
+sito nel browser. Per spostarli, in «Profilo» del sito ci sono *Salva su file* e
+*Carica da file*.
 
 ### Installarla su un iPhone
 
