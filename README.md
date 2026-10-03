@@ -66,3 +66,16 @@ I test dell'interfaccia ripetono i gesti veri: scrivere il nome di uno studente
 e verificare che compaia in elenco, aggiungere un punto a un colloquio.
 
 Requisiti: Xcode 16+, iOS 17 o successivo.
+
+### Installarla su un iPhone
+
+1. Collega l'iPhone al Mac e sbloccalo (la prima volta: «Autorizza» questo computer).
+2. Sul telefono: **Impostazioni → Privacy e sicurezza → Modalità sviluppatore**,
+   attivala e riavvia. La voce compare solo dopo che Xcode ha provato una volta
+   a usare quel telefono.
+3. Su Xcode: **Settings → Accounts**, controlla che l'Apple ID non chieda «Sign In»
+   (la sessione scade da sola ogni tanto).
+4. `./build.sh --device`, oppure scegli il telefono in alto in Xcode e premi Run.
+
+Il team di firma è fissato in `project.yml` (`DEVELOPMENT_TEAM`): senza quello
+ogni `xcodegen generate` cancellerebbe la scelta fatta a mano in Xcode.
