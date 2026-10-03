@@ -1,0 +1,283 @@
+/* inSegna sul web: gli stessi materiali dell'app iOS, adattati a schermo grande,
+   mouse e tastiera. Niente libreria di componenti: solo CSS. */
+
+:root {
+  --accento: #4260b3;
+  --accento-tenue: #eef1fa;
+  --fondo: #f2f2f7;
+  --superficie: #ffffff;
+  --superficie-due: #f7f7fa;
+  --testo: #1c1c1e;
+  --testo-tenue: #6e6e73;
+  --testo-lieve: #9a9aa0;
+  --bordo: #d8d8dd;
+  --bordo-lieve: #ececf0;
+  --verde: #408066;
+  --rosso: #c7403a;
+  --raggio: 12px;
+  --ombra: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --barra-laterale: 240px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accento: #7d97e0;
+    --accento-tenue: #23283a;
+    --fondo: #000000;
+    --superficie: #1c1c1e;
+    --superficie-due: #2c2c2e;
+    --testo: #f2f2f7;
+    --testo-tenue: #a1a1a6;
+    --testo-lieve: #7c7c80;
+    --bordo: #3a3a3c;
+    --bordo-lieve: #2c2c2e;
+    --ombra: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--testo);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }
+
+/* ---------- Impalcatura ---------- */
+
+.impalcatura { display: flex; height: 100%; }
+
+.laterale {
+  width: var(--barra-laterale);
+  flex: 0 0 var(--barra-laterale);
+  background: var(--superficie);
+  border-right: 1px solid var(--bordo-lieve);
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.marchio {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 8px 18px;
+  font-weight: 650; font-size: 17px; letter-spacing: -0.2px;
+}
+.marchio img { width: 28px; height: 28px; border-radius: 7px; }
+
+.voce-menu {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 9px;
+  color: var(--testo); text-decoration: none; font-size: 14.5px;
+  border: 0; background: none; width: 100%; text-align: left; cursor: pointer;
+}
+.voce-menu:hover { background: var(--superficie-due); }
+.voce-menu.attiva { background: var(--accento-tenue); color: var(--accento); font-weight: 600; }
+.voce-menu .glifo { width: 20px; text-align: center; font-size: 15px; }
+
+.contenuto { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+.testata {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 24px; border-bottom: 1px solid var(--bordo-lieve);
+  background: var(--superficie);
+}
+.testata h1 { font-size: 19px; margin: 0; font-weight: 650; letter-spacing: -0.3px; }
+.testata .spinta { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+.corpo { flex: 1; overflow: auto; padding: 22px 24px 48px; }
+.colonna { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.colonna.larga { max-width: 1100px; }
+
+/* ---------- Pezzi ---------- */
+
+.riquadro {
+  background: var(--superficie);
+  border: 1px solid var(--bordo-lieve);
+  border-radius: var(--raggio);
+  box-shadow: var(--ombra);
+  overflow: hidden;
+}
+
+.titolo-sezione {
+  font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.4px;
+  color: var(--testo-tenue); font-weight: 600; margin: 0 0 8px 4px;
+}
+.nota-sezione { font-size: 12.5px; color: var(--testo-tenue); margin: 8px 4px 0; }
+
+.riga {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; border-bottom: 1px solid var(--bordo-lieve);
+}
+.riga:last-child { border-bottom: 0; }
+.riga.cliccabile { cursor: pointer; }
+.riga.cliccabile:hover { background: var(--superficie-due); }
+.riga .fine { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.campo { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--bordo-lieve); }
+.campo:last-child { border-bottom: 0; }
+.campo label { width: 150px; flex: 0 0 150px; color: var(--testo-tenue); font-size: 14px; }
+.campo input, .campo textarea, .campo select {
+  flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 2px 0;
+}
+.campo textarea { resize: vertical; min-height: 60px; font: inherit; }
+
+input.piano, textarea.piano {
+  width: 100%; border: 1px solid var(--bordo); border-radius: 8px;
+  background: var(--superficie); padding: 8px 10px; outline: none;
+}
+input.piano:focus, textarea.piano:focus { border-color: var(--accento); }
+
+.bottone {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: 9px; padding: 8px 14px;
+  background: var(--accento); color: #fff; font-weight: 600; font-size: 14px;
+  cursor: pointer; white-space: nowrap;
+}
+.bottone:hover { filter: brightness(1.07); }
+.bottone:disabled { opacity: 0.45; cursor: default; filter: none; }
+.bottone.leggero { background: var(--accento-tenue); color: var(--accento); }
+.bottone.vuoto { background: none; color: var(--accento); border-color: var(--bordo); }
+.bottone.pericolo { background: none; color: var(--rosso); border-color: var(--bordo); }
+.bottone.minuto { padding: 5px 10px; font-size: 13px; }
+
+.scelta {
+  display: inline-flex; background: var(--superficie-due);
+  border: 1px solid var(--bordo-lieve); border-radius: 9px; padding: 3px; gap: 3px;
+}
+.scelta button {
+  border: 0; background: none; border-radius: 7px; padding: 6px 14px;
+  font-size: 13.5px; cursor: pointer; color: var(--testo-tenue); font-weight: 500;
+}
+.scelta button.attiva { background: var(--superficie); color: var(--testo); font-weight: 600; box-shadow: var(--ombra); }
+
+.pillola {
+  font-size: 11.5px; padding: 2px 8px; border-radius: 99px;
+  background: var(--accento-tenue); color: var(--accento); font-weight: 600;
+}
+.pastiglia-classe {
+  width: 44px; height: 44px; border-radius: 11px; color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: 0 0 44px;
+}
+
+.vuoto { text-align: center; padding: 56px 24px; color: var(--testo-tenue); }
+.vuoto .glifo { font-size: 34px; opacity: 0.45; }
+.vuoto h3 { margin: 12px 0 6px; color: var(--testo); font-size: 16px; }
+.vuoto p { margin: 0 auto 16px; max-width: 420px; font-size: 14px; }
+
+.tenue { color: var(--testo-tenue); }
+.lieve { color: var(--testo-lieve); }
+.piccolo { font-size: 12.5px; }
+.monospaziato { font-variant-numeric: tabular-nums; }
+.fatto { text-decoration: line-through; color: var(--testo-tenue); }
+
+.spunta {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--bordo);
+  background: none; cursor: pointer; flex: 0 0 20px; display: grid; place-items: center;
+  color: transparent; font-size: 12px; padding: 0;
+}
+.spunta.accesa { background: var(--verde); border-color: var(--verde); color: #fff; }
+
+/* ---------- Griglia del registro ---------- */
+
+.registro { display: flex; align-items: flex-start; overflow: hidden; }
+.registro .nomi { flex: 0 0 auto; background: var(--superficie); border-right: 1px solid var(--bordo); }
+.registro .prove { overflow-x: auto; }
+
+.cella-testata {
+  height: 62px; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; gap: 1px; background: var(--superficie-due);
+  border-bottom: 1px solid var(--bordo); font-size: 11.5px; padding: 0 4px;
+}
+.cella-testata.nome { align-items: flex-start; padding-left: 14px; color: var(--testo-tenue); font-weight: 600; }
+.cella-testata button { all: unset; cursor: pointer; display: contents; }
+
+.cella {
+  height: 42px; display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--bordo-lieve); padding: 0 10px;
+}
+.cella.alternata { background: var(--superficie-due); }
+.cella.voto { justify-content: center; border-right: 1px solid var(--bordo-lieve); cursor: pointer; position: relative; font-weight: 600; font-size: 13.5px; }
+.cella.voto:hover { background: var(--accento-tenue); }
+.cella.voto .segno-nota { position: absolute; top: 3px; right: 4px; font-size: 8px; color: var(--testo-lieve); }
+.cella .numero { width: 20px; text-align: right; color: var(--testo-lieve); font-size: 11.5px; }
+.cella .nome-alunno { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.cella .nome-alunno:hover { color: var(--accento); text-decoration: underline; cursor: pointer; }
+
+/* ---------- Orario ---------- */
+
+.tabella-orario { width: 100%; border-collapse: collapse; }
+.tabella-orario th {
+  font-size: 12px; color: var(--testo-tenue); font-weight: 600;
+  background: var(--superficie-due); padding: 8px 4px; border-bottom: 1px solid var(--bordo);
+}
+.tabella-orario td { border: 1px solid var(--bordo-lieve); padding: 0; }
+.tabella-orario td.ora { width: 38px; text-align: center; color: var(--testo-tenue); font-size: 12px; background: var(--superficie-due); }
+.tabella-orario button.slot {
+  width: 100%; height: 46px; border: 0; background: none; cursor: pointer;
+  font-weight: 600; font-size: 14px; color: inherit;
+}
+.tabella-orario button.slot:hover { background: var(--accento-tenue); }
+
+/* ---------- Calendario dell'anno ---------- */
+
+.mesi { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.mese { background: var(--superficie); border: 1px solid var(--bordo-lieve); border-radius: var(--raggio); padding: 10px; }
+.mese h4 { margin: 0 0 6px; text-align: center; font-size: 13.5px; }
+.mese table { width: 100%; border-collapse: collapse; }
+.mese th { font-size: 10.5px; color: var(--testo-tenue); font-weight: 600; padding-bottom: 2px; }
+.mese td { text-align: center; font-size: 11.5px; padding: 2px 0; position: relative; }
+.mese td .oggi { background: var(--accento); color: #fff; border-radius: 50%; display: inline-grid; place-items: center; width: 19px; height: 19px; }
+.mese td .punto { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--rosso); }
+
+/* ---------- Finestre ---------- */
+
+.velo {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35);
+  display: grid; place-items: center; padding: 20px; z-index: 50;
+}
+.finestra {
+  background: var(--fondo); border-radius: 14px; width: min(560px, 100%);
+  max-height: 86vh; overflow: auto; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+}
+.finestra .testata-finestra {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid var(--bordo-lieve); background: var(--superficie);
+  position: sticky; top: 0; z-index: 1;
+}
+.finestra .testata-finestra h2 { margin: 0; font-size: 16px; flex: 1; text-align: center; }
+.finestra .corpo-finestra { padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+
+.griglia-voti { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.griglia-voti button {
+  border: 1px solid var(--bordo-lieve); background: var(--superficie-due);
+  border-radius: 8px; padding: 8px 0; cursor: pointer; font-weight: 600;
+}
+.griglia-voti button:hover { border-color: var(--accento); }
+
+.colori { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+.colori button { width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; color: #fff; }
+
+/* ---------- Schermi stretti ---------- */
+
+@media (max-width: 760px) {
+  .impalcatura { flex-direction: column-reverse; }
+  .laterale {
+    width: 100%; flex: 0 0 auto; flex-direction: row; justify-content: space-around;
+    border-right: 0; border-top: 1px solid var(--bordo-lieve); padding: 6px 4px;
+    position: sticky; bottom: 0;
+  }
+  .marchio { display: none; }
+  .voce-menu { flex-direction: column; gap: 2px; font-size: 10.5px; padding: 6px 4px; text-align: center; }
+  .voce-menu .glifo { font-size: 17px; }
+  .corpo { padding: 16px 12px 32px; }
+  .testata { padding: 12px 14px; }
+  .campo label { width: 110px; flex: 0 0 110px; }
+}

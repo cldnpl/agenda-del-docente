@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/pezzi.tsx","./src/lib/archivio.tsx","./src/lib/csv.ts","./src/lib/date.ts","./src/lib/demo.ts","./src/lib/model.ts","./src/pages/agenda.tsx","./src/pages/classedetail.tsx","./src/pages/classi.tsx","./src/pages/orario.tsx","./src/pages/profilo.tsx","./src/pages/riunioni.tsx"],"version":"5.9.3"}
